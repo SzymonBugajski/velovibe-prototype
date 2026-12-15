@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>VeloVibe Interactive Demo</title>
+<meta name="claude:search" content="A clickable prototype of VeloVibe, a cycling app that plans routes by intensity, routes riders past toilets, food and bike service, simulates a ride and shares it with friends. A phone sits on a dark green-navy page beside a checklist of things to try. Interactive app mock-up, click-through prototype, cycling route planner demo.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday product demo, confident and calm
+   IDEA a shipped phone app on the VeloVibe stand at a demo day
+   PICTURE the live phone itself, every control working
+   COLOUR navy #122730 ground, lime #B9F75D signal, app greens and orange inside
+   TYPE Arial bold for the page (Milestone 03 look) + Inter inside the app
+   LAYOUT phone left, task list right; stacked phone-first under 860px */
+:root{color-scheme:dark;--navy:#122730;--navy2:#1A3640;--line:#23424C;--lime:#B9F75D;--mist:#B7C4C8;--soft:#8FA3A8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--navy);color:#fff;font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head>
+<body>
+<style>
+.wrap{min-height:100%;display:grid;grid-template-columns:auto minmax(0,380px);grid-template-areas:"phone head" "phone tasks";column-gap:56px;row-gap:0;justify-content:center;align-content:center;padding:24px max(16px,4vw)}
+.stagec{grid-area:phone;align-self:center}.headx{grid-area:head;align-self:end}.taskbox{grid-area:tasks;align-self:start}
+.stagec{display:flex;justify-content:center;align-items:flex-start}
+.device{width:418px;height:872px;border-radius:60px;background:#0A1418;padding:14px;box-shadow:0 0 0 2px #2C4A54 inset,0 40px 90px rgba(0,0,0,.45);transform-origin:top left;flex:none}
+.scrn{position:relative;width:390px;height:844px;border-radius:46px;overflow:hidden;background:#F4F6F8}
+.notch{position:absolute;left:50%;top:10px;width:110px;height:32px;margin-left:-55px;border-radius:16px;background:#0A1418;z-index:90;pointer-events:none}
+.headx h1{font-size:44px;line-height:1.05;margin:0;display:flex;align-items:center;gap:18px;letter-spacing:-.01em}
+.headx h1 i{display:block;width:10px;height:46px;background:var(--lime)}
+.headx .lede{color:var(--mist);font-size:16px;margin:12px 0 18px}
+.prog{display:flex;align-items:center;gap:12px;font-weight:700;font-size:15px;color:var(--lime);margin-bottom:10px}
+.bar{flex:1;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.bar b{display:block;height:100%;background:var(--lime);transition:width .4s}
+.tasks{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.tasks li{border-bottom:1px solid var(--line)}
+.tasks button{width:100%;display:flex;align-items:center;gap:14px;padding:6px 4px;background:none;border:0;color:#fff;font:inherit;font-size:16px;text-align:left;cursor:pointer;min-height:44px}
+.tasks button:hover{background:var(--navy2)}
+.tasks button:focus-visible,.sidebtn:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.tk{flex:none;width:26px;height:26px;border-radius:13px;border:2px solid var(--soft);display:flex;align-items:center;justify-content:center}
+.done .tk{background:var(--lime);border-color:var(--lime)}
+.done .tl{color:var(--mist);text-decoration:line-through;text-decoration-color:var(--soft)}
+.tasks .tl{font-size:15px;line-height:1.3}.tasks small{display:block;color:var(--soft);font-size:13px}
+.sidefoot{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.sidebtn{min-height:44px;padding:0 18px;border-radius:10px;border:2px solid var(--line);background:none;color:#fff;font:700 15px Arial,sans-serif;cursor:pointer}
+.sidebtn.pri{background:var(--lime);border-color:var(--lime);color:var(--navy)}
+.note{color:var(--soft);font-size:13px;margin-top:14px}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "phone" "tasks";row-gap:20px;align-content:start}.headx h1{font-size:34px}.headx .lede{margin-bottom:0}}
+</style>
+<div class="wrap">
+ <div class="stagec" id="stagec"><div class="device" id="device"><div class="scrn" id="scrn"><div class="notch"></div><div id="app"></div></div></div></div>
+ <header class="headx">
+  <h1><i></i>VeloVibe</h1>
+  <p class="lede">Interactive prototype. Everything on the phone works: drag and zoom the map, plan a ride, pick a route, invite friends, ride it, then share and give kudos.</p>
+ </header>
+ <aside class="taskbox">
+  <div class="prog"><span id="pcount">0 / 10 tried</span><div class="bar"><b id="pbar" style="width:0%"></b></div></div>
+  <ul class="tasks" id="tasks"></ul>
+  <div class="sidefoot"><button class="sidebtn pri" id="tour">Start from the map</button><button class="sidebtn" id="reset">Reset demo</button></div>
+  <p class="note">Sample data: places, routes, people and numbers are illustrative.</p>
+ </aside>
+</div>
+
+<style>
+/* ---------- app ---------- */
+#app{color-scheme:light;position:absolute;inset:0;font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#0F172A;-webkit-font-smoothing:antialiased;--p:#0F9D6B;--pd:#0B7A53;--ps:#E3F6EE;--ac:#FF6B2C;--acs:#FFEDE4;--ink:#0F172A;--mu:#64748B;--bd:#E2E8F0;--bg:#F4F6F8;--easy:#16A34A;--easys:#DCFCE7;--med:#D97706;--meds:#FEF3C7;--hard:#DC2626;--hards:#FEE2E2;--info:#2563EB;--infos:#DBEAFE;--wc:#7C3AED;--wat:#0EA5E9}
+:where(#app) button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:where(#app) input,:where(#app) textarea{font:inherit;font-size:16px;color:var(--ink)}
+.scrv{position:absolute;inset:0;overflow:hidden;background:var(--bg)}
+.scrv.enter{animation:vin .28s ease-out}
+@keyframes vin{from{opacity:.4;transform:translateX(24px)}to{opacity:1;transform:none}}
+.sb{position:absolute;left:0;top:0;width:100%;height:47px;display:flex;justify-content:space-between;align-items:center;padding:14px 28px 0 32px;font-weight:600;font-size:16px;z-index:80;pointer-events:none}
+.sb .ind{display:flex;gap:6px;align-items:center}.sb .sig{display:flex;gap:2px;align-items:flex-end}.sb .sig i{display:block;width:3px;background:currentColor;border-radius:1px}.sb .bat{width:25px;height:12px;border-radius:3px;background:currentColor}
+.row{display:flex;align-items:center}.col{display:flex;flex-direction:column}
+.abs{position:absolute}
+.scroll{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+/* map */
+.map{position:absolute;inset:0;overflow:hidden;background:#EEF1E8;touch-action:none;cursor:grab}
+.map.drag{cursor:grabbing}
+.mc{position:absolute;left:0;top:0;width:1200px;height:1800px;transform-origin:0 0;--ik:1}
+.mc>svg{position:absolute;left:0;top:0}
+.ov{position:absolute;left:0;top:0;width:1200px;height:1800px;overflow:visible;pointer-events:none}
+.ov .hit{pointer-events:stroke;cursor:pointer}
+.mk{position:absolute;transform:translate(-50%,-50%) scale(var(--ik));transform-origin:center}
+.pin{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px #fff,0 2px 6px rgba(0,0,0,.22);color:#fff;font-weight:800;font-size:12px}
+.pin.toilet{background:var(--wc)}.pin.food{background:var(--ac)}.pin.cafe{background:var(--med)}.pin.service{background:var(--ink)}.pin.water{background:var(--wat)}.pin.view{background:var(--p)}.pin.finish{background:var(--ac)}.pin.dest{background:var(--ac)}
+button.mk{cursor:pointer}
+.mk.passed{opacity:.45;transform:translate(-50%,-50%) scale(calc(var(--ik) * .7))}
+.mk.pop{animation:pop .35s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:translate(-50%,-50%) scale(0)}to{transform:translate(-50%,-50%) scale(var(--ik))}}
+.me{width:18px;height:18px;border-radius:9px;background:var(--info);box-shadow:0 0 0 3px #fff,0 0 0 18px rgba(37,99,235,.18)}
+.startdot{width:20px;height:20px;border-radius:10px;background:var(--p);box-shadow:0 0 0 3px #fff}
+.rlabel{display:flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:#fff;border:1.5px solid currentColor;font-size:11px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(15,23,42,.14);pointer-events:auto;cursor:pointer}
+.rlabel i{width:7px;height:7px;border-radius:4px;background:currentColor}
+.rlabel.on{color:#fff!important}
+.rider{width:34px;height:34px;border-radius:17px;background:var(--info);box-shadow:0 0 0 3px #fff,0 0 0 16px rgba(37,99,235,.18);display:flex;align-items:center;justify-content:center}
+.friend{width:26px;height:26px;border-radius:13px;color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff}
+.scrim{position:absolute;left:0;right:0;top:0;pointer-events:none;z-index:15;background:linear-gradient(to bottom,rgba(244,246,248,.96) 0%,rgba(244,246,248,.88) 72%,rgba(244,246,248,0) 100%)}
+.zoom{position:absolute;right:16px;display:flex;flex-direction:column;border-radius:12px;background:#fff;box-shadow:0 4px 16px rgba(15,23,42,.14);overflow:hidden;z-index:20}
+.zoom button{width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:600}
+.zoom button+button{border-top:1px solid var(--bd)}
+/* components */
+.card{background:#fff;border-radius:16px}
+.shadow{box-shadow:0 4px 16px rgba(15,23,42,.12)}
+.av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px;flex:none}
+.av.s36{width:36px;height:36px;font-size:13px}.av.s32{width:32px;height:32px;font-size:12px}.av.s28{width:28px;height:28px;font-size:11px;box-shadow:0 0 0 2px #fff}.av.s64{width:64px;height:64px;font-size:22px}
+.seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:#fff}
+.seg button{flex:1;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;font-weight:600;font-size:14px;color:var(--mu)}
+.seg button.on{background:var(--p);color:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px 0 12px;border-radius:999px;background:#fff;border:1.5px solid var(--bd)!important;font-weight:500;font-size:14px;white-space:nowrap;transition:background .15s}
+.chip.on{background:var(--ps);border-color:var(--p)!important;color:var(--pd)!important}
+.chip.sh{box-shadow:0 2px 8px rgba(15,23,42,.1)}
+.badge{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px 0 8px;border-radius:999px;font-weight:600;font-size:12px;flex:none}
+.badge i{width:8px;height:8px;border-radius:4px;background:currentColor}
+.Easy{color:var(--easy)}.Medium{color:var(--med)}.Hard{color:var(--hard)}
+.badge.Easy{background:var(--easys)}.badge.Medium{background:var(--meds)}.badge.Hard{background:var(--hards)}
+.btn{height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:16px;width:100%;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:var(--p);color:#fff!important}.btn.sec{background:var(--ps);color:var(--pd)!important}.btn.out{background:#fff;border:1.5px solid var(--bd)!important}.btn.acc{background:var(--ac);color:#fff!important}
+.btn[disabled]{opacity:.45;cursor:default}
+.rcard{background:#fff;border-radius:16px;border:1px solid var(--bd);padding:14px 16px;display:flex;flex-direction:column;gap:10px;width:100%;text-align:left;transition:border-color .15s}
+.rcard.on{border:2px solid var(--p);padding:13px 15px}
+.rcard .hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rcard .tt{font-weight:600;font-size:16px}
+.meta{display:flex;gap:14px;font-size:13px;font-weight:500;color:var(--mu)}
+.meta span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.rcard hr{border:0;height:1px;background:var(--bd);margin:0}
+.rcard .ft{display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:500;color:var(--pd)}
+.rcard .ft span{display:flex;align-items:center;gap:6px}
+.rcard .ft b{color:var(--mu);font-weight:600}
+.reco{font-size:11px;font-weight:700;color:var(--pd);background:var(--ps);padding:2px 8px;border-radius:6px;margin-left:6px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;box-shadow:0 -4px 20px rgba(15,23,42,.14);padding:10px 16px 20px;display:flex;flex-direction:column;gap:12px;z-index:30;transition:top .3s ease}
+.grab{width:100%;height:18px;display:flex;justify-content:center;align-items:center;margin:-6px 0 -6px;flex:none}
+.grab i{width:40px;height:4px;border-radius:2px;background:var(--bd)}
+.tabbar{position:absolute;left:0;bottom:0;width:100%;height:84px;background:#fff;border-top:1px solid var(--bd);display:flex;justify-content:space-between;padding:10px 20px 0;z-index:40}
+.tabbar button{width:56px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:500;color:var(--mu)}
+.tabbar button.on{color:var(--p);font-weight:600}
+.tabbar .rec{width:48px;height:48px;border-radius:24px;background:var(--ac);display:flex;align-items:center;justify-content:center}
+.lbl{font-size:12px;font-weight:600;color:var(--mu);text-transform:uppercase;letter-spacing:.02em}
+.fab{width:44px;height:44px;border-radius:22px;background:#fff;box-shadow:0 4px 16px rgba(15,23,42,.14);display:flex;align-items:center;justify-content:center;flex:none}
+.hdr{position:absolute;left:16px;right:16px;top:54px;display:flex;align-items:center;gap:12px;z-index:20}
+.hdr h2{margin:0;font-size:22px;font-weight:700;flex:1}
+.stat .l{font-size:12px;color:var(--mu)}.stat .v{font-size:17px;font-weight:700;white-space:nowrap}
+.toast{position:absolute;left:16px;right:16px;bottom:100px;border-radius:14px;background:var(--ink);color:#fff;font-size:14px;font-weight:600;padding:12px 14px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(15,23,42,.3);z-index:100;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .2s;pointer-events:none}
+.toast.show{opacity:1;transform:none}
+.dim{position:absolute;inset:0;background:rgba(15,23,42,.45);z-index:50;animation:fade .2s}
+@keyframes fade{from{opacity:0}}
+.modal{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:10px 16px 28px;z-index:60;display:flex;flex-direction:column;gap:12px;animation:up .28s ease-out;max-height:88%}
+@keyframes up{from{transform:translateY(100%)}}
+.likebtn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 10px;border-radius:999px;background:var(--bg);font-size:13px;color:var(--mu);font-weight:500}
+.likebtn b{color:var(--ink);font-size:14px}
+.likebtn.on{background:var(--acs);color:var(--ac)}.likebtn.on b{color:var(--ac)}
+.likebtn.bump{animation:bump .35s}
+@keyframes bump{50%{transform:scale(1.15)}}
+.sw{width:46px;height:28px;border-radius:14px;background:var(--bd);position:relative;flex:none;transition:background .2s}
+.sw i{position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:11px;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw.on{background:var(--p)}.sw.on i{left:21px}
+.field{display:flex;align-items:center;gap:8px;height:44px;border-radius:12px;background:var(--bg);padding:0 12px}
+.field input{flex:1;border:0;background:none;outline:none;height:40px}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.flash{animation:flash 1.2s}
+@keyframes flash{30%{box-shadow:0 0 0 3px var(--p)}}
+.loading{position:absolute;inset:0;background:rgba(244,246,248,.92);z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;font-weight:600;color:var(--pd)}
+.spin{width:44px;height:44px;border-radius:22px;border:4px solid var(--ps);border-top-color:var(--p);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#app :focus-visible{outline:3px solid var(--info);outline-offset:2px}
+</style>
+
+<script>
+{
+// ================= icons & helpers =================
+const IC={utensils:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',coffee:'<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2"/><path d="M10 2v2"/><path d="M14 2v2"/>',droplet:'<path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>',mountain:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',map:'<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',route:'<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',record:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',user:'<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',kudos:'<path d="M7 10v12"/><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z"/>',comment:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',share:'<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/>',flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',nav:'<path d="M3 11 22 2 13 21 11 13 3 11z"/>',back:'<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',chev:'<path d="m9 18 6-6-6-6"/>',home:'<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',elev:'<path d="M22 7 13.5 15.5 8.5 10.5 2 17"/><path d="M16 7h6v6"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',minus:'<path d="M5 12h14"/>',x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',loop:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',pin:'<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',wind:'<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>',bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',star:'<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z"/>',heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',check:'<path d="M20 6 9 17l-5-5"/>',link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',right:'<path d="M6 20v-7a4 4 0 0 1 4-4h9"/><path d="m15 5 4 4-4 4"/>',left:'<path d="M18 20v-7a4 4 0 0 0-4-4H5"/><path d="m9 5-4 4 4 4"/>',up:'<path d="M12 20V4"/><path d="m6 10 6-6 6 6"/>',play:'<path d="M6 4l14 8-14 8z"/>',pause:'<path d="M7 4v16"/><path d="M17 4v16"/>',send:'<path d="M3 11 22 2 13 21 11 13 3 11z"/>',edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>'};
+const ic=(n,s=24,c='currentColor',f='none',w=2)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="${f}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" style="flex:none" aria-hidden="true">${IC[n]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const rng=seed=>()=>(seed=seed*16807%2147483647)/2147483647;
+const PINIC={food:'utensils',cafe:'coffee',service:'wrench',water:'droplet',view:'mountain',finish:'flag',dest:'flag'};
+const pinHtml=t=>`<span class="pin ${t}">${t==='toilet'?'WC':ic(PINIC[t],18,'#fff')}</span>`;
+const LVC={Easy:'#16A34A',Medium:'#D97706',Hard:'#DC2626'};
+const badge=l=>`<span class="badge ${l}"><i></i>${l}</span>`;
+const sbar=(light)=>`<div class="sb" style="color:${light?'#fff':'#0F172A'}"><span>9:41</span><span class="ind"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:10px"></i></span><span class="bat"></span></span></div>`;
+
+// ================= map =================
+const MAPSVG=(()=>{let r=rng(7);const W=1200,H=1800;let s=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"><rect width="${W}" height="${H}" fill="#EEF1E8"/><g fill="#E3E6DD">`;
+ for(let i=0;i<10;i++)for(let j=0;j<15;j++){if(r()<.6){const x=i*120+14+r()*20,y=j*120+20+r()*20;s+=`<rect x="${x|0}" y="${y|0}" width="${(36+r()*40)|0}" height="${(30+r()*40)|0}" rx="4"/>`;if(r()<.5)s+=`<rect x="${(x+60)|0}" y="${(y+40)|0}" width="${(30+r()*20)|0}" height="${(26+r()*20)|0}" rx="4"/>`;}}
+ s+=`</g><g fill="#CFE7C2"><path d="M-10 120 C 80 90, 150 160, 210 130 S 330 60, 420 90 L 420 0 L -10 0 Z"/><path d="M230 330 C 290 300, 360 330, 400 320 L 400 470 C 340 480, 280 450, 240 420 Z"/><ellipse cx="760" cy="300" rx="190" ry="110"/><path d="M900 860 C 1000 820 1150 880 1210 960 L 1210 1260 C 1100 1270 980 1210 920 1100 Z"/><path d="M-10 1300 C 120 1260 260 1340 300 1460 C 320 1560 200 1700 120 1810 L -10 1810 Z"/><path d="M420 1150 C 480 1100 660 1110 700 1190 C 740 1280 640 1360 540 1350 C 440 1340 380 1220 420 1150 Z"/></g><ellipse cx="560" cy="1230" rx="95" ry="58" fill="#B9DBF4"/><path d="M-30 420 C 60 400, 110 470, 180 470 S 300 520, 420 560 S 620 640, 700 760 S 820 1000, 1000 1060 S 1150 1100, 1230 1180" stroke="#B9DBF4" stroke-width="30" fill="none" stroke-linecap="round"/><g stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round">`;
+ for(let k=0;k<9;k++){const x=100+130*k;s+=`<path d="M${x} -10 C ${x+25} 600, ${x-25} 1200, ${x} 1810"/>`;}
+ for(let k=0;k<11;k++){const y=175+160*k;s+=`<path d="M-10 ${y} C 400 ${y-22}, 800 ${y+22}, 1210 ${y}"/>`;}
+ s+=`</g><g stroke="#FBE7B5" stroke-width="12" fill="none" stroke-linecap="round"><path d="M-10 250 C 300 230, 700 300, 1210 260"/><path d="M160 -10 C 170 400, 120 900, 180 1810"/><path d="M-10 1000 C 400 1050, 800 900, 1210 950"/><path d="M820 -10 C 760 500, 900 1200, 860 1810"/></g>`;
+ for(const [t,x,y] of [['SALWATOR',40,345],['BŁONIA',705,305],['DĘBNIKI',430,712],['ZAKRZÓWEK',505,1332],['KAZIMIERZ',960,652],['RUCZAJ',820,1532],['BIELANY',60,1192],['TYNIEC',70,1700]]) s+=`<text x="${x}" y="${y}" font-family="Inter,Arial" font-size="11" font-weight="600" letter-spacing="2" fill="#64748B" opacity=".8">${t}</text>`;
+ return s+'</svg>';})();
+const HOME={x:300,y:600,name:'My location · ul. Reymonta'};
+const DESTS=[{name:'Zakrzówek Lake',sub:'Lake and cliffs · 13 km',x:560,y:1230},{name:'Kopiec Kraka',sub:'Viewpoint mound',x:900,y:1150},{name:'Błonia Park',sub:'Meadow and park',x:760,y:300},{name:'Kazimierz',sub:'District with cafés',x:1000,y:650},{name:'Tyniec Abbey',sub:'Abbey on the Vistula',x:150,y:1640},{name:'Wola Justowska',sub:'Green hills',x:120,y:240},{name:'Bulwary Wiślane',sub:'River boulevards',x:640,y:700}];
+const NAMES={toilet:['Public toilet · Park Jordana','Toilet · Bulwar Czerwieński','Public toilet · Błonia','Toilet · Zakrzówek beach'],food:['Bistro Rowerowe','Pierogarnia Bulwar','Zapiekanki u Andrzeja','Bar Mleczny Dębniki'],cafe:['Café Bulwar','Kawiarnia Rower','Lody Tyniec','Coffee point Salwator'],service:['Velo Serwis Salwator','Bike Doctor Dębniki','Rowerownia Kazimierz'],water:['Water point · Bulwary','Drinking fountain · Błonia','Water tap · Zakrzówek'],view:['Viewpoint · Kopiec Kościuszki','Cliff view · Zakrzówek','Vistula bend view']};
+const INFO={toilet:'Free · open 24/7',food:'Bike rack · open till 21:00',cafe:'Outdoor seats · open till 20:00',service:'Tubes, pumps, quick repairs',water:'Free refill',view:'Photo stop'};
+const MAPPOIS=(()=>{const r=rng(42),out=[];const T=['toilet','food','service','cafe','water','view'];const fixed=[['toilet',64,300],['cafe',262,222],['service',176,404],['food',300,520],['view',300,352],['water',58,560],['service',700,560],['food',540,430],['toilet',600,330],['cafe',470,250],['toilet',420,640],['food',660,700],['view',760,280]];
+ fixed.forEach(([t,x,y],i)=>out.push({id:'p'+i,t,x,y,name:NAMES[t][i%NAMES[t].length]}));
+ for(let i=0,tries=0;i<26&&tries<600;tries++){const t=T[i%6],x=60+r()*1080,y=760+r()*960;if(out.some(o=>Math.hypot(o.x-x,o.y-y)<70)||Math.hypot(x-HOME.x,y-HOME.y)<60)continue;out.push({id:'q'+i,t,x,y,name:NAMES[t][(i+1)%NAMES[t].length]});i++;}
+ return out;})();
+
+// path utilities
+const NS='http://www.w3.org/2000/svg';const tmp=document.createElementNS(NS,'svg');tmp.setAttribute('width',0);tmp.setAttribute('height',0);tmp.style.position='absolute';const tp=document.createElementNS(NS,'path');tmp.appendChild(tp);document.body.appendChild(tmp);
+const plen=d=>{tp.setAttribute('d',d);return tp.getTotalLength();};
+const pat=(d,f)=>{tp.setAttribute('d',d);const L=tp.getTotalLength();return tp.getPointAtLength(clamp(f,0,1)*L);};
+const K=0.02; // km per map px
+const f1=n=>Math.round(n*10)/10;
+const P=(x,y)=>`${x.toFixed(1)} ${y.toFixed(1)}`;
+function bbox(d){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<=40;i++){const p=pat(d,i/40);x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y);}return{x0,y0,x1,y1};}
+function smoothClosed(pts){let d=`M${P(pts[0].x,pts[0].y)}`;const n=pts.length;for(let i=0;i<n;i++){const p0=pts[(i-1+n)%n],p1=pts[i],p2=pts[(i+1)%n],p3=pts[(i+2)%n];d+=` C ${P(p1.x+(p2.x-p0.x)/6,p1.y+(p2.y-p0.y)/6)}, ${P(p2.x-(p3.x-p1.x)/6,p2.y-(p3.y-p1.y)/6)}, ${P(p2.x,p2.y)}`;}return d;}
+function toPath(S,E,bend,wob){const dx=E.x-S.x,dy=E.y-S.y,L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;const m={x:S.x+dx*.5+nx*L*bend,y:S.y+dy*.5+ny*L*bend};
+ return `M${P(S.x,S.y)} C ${P(S.x+dx*.18+nx*L*(bend*.9+wob),S.y+dy*.18+ny*L*(bend*.9+wob))}, ${P(m.x-dx*.22,m.y-dy*.22)}, ${P(m.x,m.y)} S ${P(E.x-dx*.15+nx*L*(bend*.5-wob),E.y-dy*.15+ny*L*(bend*.5-wob))}, ${P(E.x,E.y)}`;}
+const LV=['Easy','Medium','Hard'];
+const SPEED={Easy:14,Medium:17,Hard:21},CLIMB={Easy:4,Medium:11,Hard:16},SAFE={Easy:95,Medium:86,Hard:76},BIKE={Easy:92,Medium:78,Hard:60};
+const STREETS=['Bulwar Czerwieński','ul. Konopnickiej','Aleje Trzech Wieszczów','ul. Kościuszki','Most Dębnicki','ul. Monte Cassino','ul. Tyniecka','Bulwar Poleski','ul. Zielona','ul. Królowej Jadwigi','ul. Księcia Józefa','Bulwar Inflancki'];
+function buildRoute(lvl,d,dest,loop){const len=plen(d),km=len*K,r=rng(len|0||7);const pois=Object.keys(S.plan.pois).filter(k=>S.plan.pois[k]);
+ const types=[...pois];if(lvl==='Hard'&&types.length)types.push(types[0]);
+ const stops=types.map((t,i)=>{const f=(i+1)/(types.length+1);const p=pat(d,f);return{t,f,x:p.x,y:p.y,name:NAMES[t][(i+(lvl.length))%NAMES[t].length],info:INFO[t]};});
+ const turns=[];const N=5+Math.round(km/8);for(let i=1;i<=N;i++){const f=i/(N+1)+(r()-.5)*.04;const a=pat(d,f-.02),b=pat(d,f),c=pat(d,f+.02);const cr=(b.x-a.x)*(c.y-b.y)-(b.y-a.y)*(c.x-b.x);turns.push({f,dir:Math.abs(cr)<6?'up':cr>0?'right':'left',street:STREETS[Math.floor(r()*STREETS.length)]});}
+ const safety=Math.min(99,SAFE[lvl]+(S.plan.avoid?3:-4)),bike=Math.min(99,BIKE[lvl]+(S.plan.avoid?6:-8));
+ const name=loop?{Easy:'Vistula riverside loop',Medium:'Błonia & Wola Justowska loop',Hard:'Tyniec hills loop'}[lvl]:{Easy:'Riverside bike path',Medium:'Scenic park route',Hard:'Hills challenge'}[lvl]+(dest?` to ${dest.name}`:'');
+ return{lvl,d,len,km:f1(km),elev:Math.max(10,Math.round(km*CLIMB[lvl]/10)*10),min:Math.round(km/SPEED[lvl]*60),safety,bike,name,stops,turns,dest:dest||null,loop,crossF:.3+r()*.15};}
+function genRoutes(){const pl=S.plan;
+ if(pl.mode==='place'&&pl.dest){const E=pl.dest;return[buildRoute('Easy',toPath(HOME,E,.08,.04),E,false),buildRoute('Medium',toPath(HOME,E,-.22,.06),E,false),buildRoute('Hard',toPath(HOME,E,.55,-.1),E,false)];}
+ const target={Easy:15,Medium:40,Hard:70};target[pl.intensity]=pl.km;
+ const dirs={Easy:[.9,.45],Medium:[.55,-.75],Hard:[-.35,.95]};
+ return LV.map(l=>{const per=target[l]/K,rad=per/(2*Math.PI)*.92,[ux,uy]=dirs[l];const cx=clamp(HOME.x+ux*rad,rad*.6+30,1170-rad*.6),cy=clamp(HOME.y+uy*rad,rad*.6+30,1770-rad*.6);const a0=Math.atan2(HOME.y-cy,HOME.x-cx);const pts=[];const r=rng(l.length*97);
+  for(let i=0;i<6;i++){const a=a0+i*Math.PI/3,rr=i?rad*(.85+r()*.3):Math.hypot(HOME.x-cx,HOME.y-cy);pts.push({x:clamp(cx+Math.cos(a)*rr,20,1180),y:clamp(cy+Math.sin(a)*rr,20,1780)});}
+  pts[0]={x:HOME.x,y:HOME.y};return buildRoute(l,smoothClosed(pts),null,true);});}
+function elevPath(r,W=358,H=56){const g=rng(Math.round(r.len)+3),amp={Easy:.2,Medium:.55,Hard:.9}[r.lvl];let y=H*.8,pts=[];for(let i=0;i<=24;i++){y=clamp(y+(g()-.5)*H*amp,6,H-4);pts.push([i*W/24,y]);}return{line:'M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L'),area:'M0 '+H+' L'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join(' L')+` L${W} ${H} Z`};}
+
+// ================= people & feed =================
+const U={me:{name:'Marta Kowalska',ini:'MK',color:'#0F9D6B',role:'Weekend Explorer · Kraków',bio:'Gravel, coffee stops & new loops every Saturday',followers:128,following:96,rides:86},
+ beata:{name:'Beata Nowak',ini:'BN',color:'#FF6B2C',role:'Family Rider · Kraków',bio:'Sunday rides with two kids. Ice cream is a valid destination.',followers:64,following:51,rides:40},
+ tomek:{name:'Tomek Wiśniewski',ini:'TW',color:'#2563EB',role:'Gravel club Szuter KRK',bio:'Long gravel days, short coffee stops.',followers:310,following:120,rides:214},
+ ania:{name:'Ania Lis',ini:'AL',color:'#D97706',role:'Commuter · Wieliczka',bio:'Bike to work, every season.',followers:41,following:60,rides:132},
+ kuba:{name:'Kuba Zieliński',ini:'KZ',color:'#7C3AED',role:'Road cyclist · Nowa Huta',bio:'Hills on weekdays, coffee on weekends.',followers:188,following:77,rides:301}};
+const av=(id,cls='')=>`<span class="av ${cls}" style="background:${U[id].color}">${U[id].ini}</span>`;
+function seedPosts(){const mk=(id,user,title,lvl,destIdx,kudos,comments,tabs,ago)=>{const saved=S.plan;S.plan={...S.plan,mode:'place',dest:DESTS[destIdx]};const r=genRoutes()[LV.indexOf(lvl)];S.plan=saved;return{id,user,title,lvl,route:r,km:r.km,elev:r.elev,min:r.min,kudos,liked:false,comments,tabs,ago,caption:''};};
+ return[mk('p1','beata','Kids to the ice cream at Zakrzówek','Easy',0,41,[{u:'ania',t:'Which café did you stop at? Looks lovely.',likes:2,liked:false},{u:'tomek',t:'Respect for doing it with two kids!',likes:5,liked:false}],['Following','Nearby'],'Today, 09:40'),
+  mk('p2','tomek','Tyniec gravel loop','Hard',4,58,[{u:'kuba',t:'That last climb hurts every time.',likes:3,liked:false}],['Following','Clubs'],'Yesterday, 16:05'),
+  mk('p3','kuba','Club ride: Wola Justowska hills','Medium',5,23,[],['Clubs','Nearby'],'Yesterday, 08:30'),
+  mk('p4','ania','Commute along the Vistula','Easy',6,12,[{u:'beata',t:'Same route every morning, best way to wake up.',likes:1,liked:false}],['Nearby'],'Mon, 07:45')];}
+
+// ================= state =================
+let S;
+const TASKS=[['drag','Drag or zoom the map','Home screen'],['layer','Turn on a map layer','Toilets, food, cafés…'],['plan','Plan a ride to a place','Search or pick a destination'],['pick','Choose between 3 routes','Tap a line, label or card'],['invite','Invite friends to a route','Route preview → Invite friends'],['ride','Start a ride','Watch the live guidance'],['home','Use the shortcut home','During the ride'],['share','Rate and share your ride','After finishing'],['kudos','Give kudos','Feed'],['comment','Add a comment','Open a post']];
+function fresh(){S={screen:'home',prev:null,layers:{toilet:false,food:false,service:false,cafe:false},popup:null,
+ plan:{mode:'place',dest:null,query:'',intensity:'Medium',km:40,surface:'Asphalt',pois:{toilet:true,food:true,service:true,cafe:false,water:false,view:false},avoid:true,showSug:false},
+ routes:null,sel:'Medium',sheetOpen:true,invite:{open:false,q:'',sel:new Set()},group:[],saved:[],ride:null,recap:null,feedTab:'Following',post:null,draft:'',profile:'me',follows:new Set(['beata','tomek']),notif:false,search:'',searchOpen:false,editing:false,badge:null,done:new Set(),cam:{},modal:null};
+ S.posts=seedPosts();}
+fresh();
+const app=document.getElementById('app');
+
+// ================= toast & tasks =================
+let tt;const TPOS={ride:'bottom:262px;top:auto',details:'bottom:440px;top:auto',routes:'top:118px;bottom:auto',recap:'top:56px;bottom:auto',plan:'top:100px;bottom:auto',post:'top:100px;bottom:auto'};
+function toast(msg,icon='check'){let t=app.querySelector('.toast');if(!t){t=document.createElement('div');t.className='toast';app.appendChild(t);}t.style.cssText=TPOS[S.screen]||'';t.innerHTML=ic(icon,18,'#4ADE80')+'<span></span>';t.lastChild.textContent=msg;requestAnimationFrame(()=>t.classList.add('show'));clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2200);}
+function done(k){if(S.done.has(k))return;S.done.add(k);drawTasks();}
+function drawTasks(){document.getElementById('tasks').innerHTML=TASKS.map(([k,t,s])=>`<li class="${S.done.has(k)?'done':''}"><button data-task="${k}"><span class="tk">${S.done.has(k)?ic('check',16,'#122730','none',3):''}</span><span class="tl">${t}<small>${s}</small></span></button></li>`).join('');
+ document.getElementById('pcount').textContent=`${S.done.size} / ${TASKS.length} tried`;document.getElementById('pbar').style.width=(S.done.size*10)+'%';}
+
+// ================= camera =================
+function vpRect(key){return{home:[0,0,390,551],routes:[0,104,390,(S.sheetOpen?300:500)-104],details:[0,122,300,262],ride:[0,200,390,400],recap:[0,0,358,150],post:[0,0,358,160]}[key]||[0,0,390,844];}
+function fit(key,b,pad=40,kmax=1.6){const [vx,vy,vw,vh]=vpRect(key);const bw=b.x1-b.x0+pad*2,bh=b.y1-b.y0+pad*2;const k=clamp(Math.min(vw/bw,vh/bh),.33,kmax);S.cam[key]={k,x:vx+vw/2-(b.x0+b.x1)/2*k,y:vy+vh/2-(b.y0+b.y1)/2*k};clampCam(key);}
+function clampCam(key,W=390,H=844){const c=S.cam[key];c.k=Math.max(c.k,.33);const mw=1200*c.k,mh=1800*c.k;const a=W-mw-260,b=260,cc=H-mh-520,d=520;c.x=clamp(c.x,Math.min(a,b),Math.max(a,b));c.y=clamp(c.y,Math.min(cc,d),Math.max(cc,d));}
+function applyCam(el,key){const c=S.cam[key];const mc=el.querySelector('.mc');mc.style.transform=`translate(${c.x}px,${c.y}px) scale(${c.k})`;mc.style.setProperty('--ik',(1/c.k).toFixed(3));if(key==='routes')placeLabels(el);hideUnder(el,key);}
+function hideUnder(el,key){const c=S.cam[key];const zone=key==='home'?(x,y)=>y<244||(x>322&&y<392):(key==='routes'||key==='details')?(x,y)=>y<114||(x>322&&y<200):null;if(!zone)return;for(const m of el.querySelectorAll('.mk')){if(m.dataset.lab)continue;const x=parseFloat(m.style.left)*c.k+c.x,y=parseFloat(m.style.top)*c.k+c.y;m.style.visibility=zone(x,y)?'hidden':'';}}
+const FR=[.5,.42,.58,.34,.66,.26,.74,.18,.82,.46,.54,.38,.62,.3,.7,.22,.78];
+function placeLabels(el){const c=S.cam.routes;if(!c||!S.routes)return;const top=112,bottom=(S.sheetOpen?300:500)-10,placed=[];
+ const obs=[[HOME.x,HOME.y,14]];if(S.routes[0].dest)obs.push([S.routes[0].dest.x,S.routes[0].dest.y,22]);
+ const boxes=obs.map(([x,y,r])=>{const sx=x*c.k+c.x,sy=y*c.k+c.y;return[sx-r,sy-r,sx+r,sy+r];});boxes.push([300,100,390,200]);
+ const hit=(a,b)=>!(a[2]<=b[0]||b[2]<=a[0]||a[3]<=b[1]||b[3]<=a[1]);
+ const order=[...S.routes].sort((a,b)=>(b.lvl===S.sel)-(a.lvl===S.sel));
+ for(const r of order){const w=el.querySelector(`[data-lab="${r.lvl}"]`);if(!w)continue;const lw=w.firstElementChild.offsetWidth+6,lh=w.firstElementChild.offsetHeight+6;let best=null,bs=1e9;
+  for(const f of FR){const p=pat(r.d,f),sx=p.x*c.k+c.x,sy=p.y*c.k+c.y,b=[sx-lw/2,sy-lh/2,sx+lw/2,sy+lh/2];let sc=0;
+   if(b[1]<top||b[3]>bottom)sc+=100;if(b[0]<4||b[2]>386)sc+=60;for(const q of placed)if(hit(b,q))sc+=200;for(const q of boxes)if(hit(b,q))sc+=80;sc+=Math.abs(f-.5)*4;
+   if(sc<bs){bs=sc;best=[p,b];}if(sc<3)break;}
+  w.style.left=best[0].x+'px';w.style.top=best[0].y+'px';placed.push(best[1]);}}
+function zoomAt(key,el,f,px,py){const c=S.cam[key];const k=clamp(c.k*f,.3,2.5);c.x=px-(px-c.x)*k/c.k;c.y=py-(py-c.y)*k/c.k;c.k=k;clampCam(key);applyCam(el,key);done('drag');}
+let dragged=false,DR=null;
+const devScale=()=>document.getElementById('device').getBoundingClientRect().width/418;
+window.addEventListener('pointermove',e=>{if(!DR||!DR.el.isConnected)return;const s=devScale(),dx=(e.clientX-DR.x)/s,dy=(e.clientY-DR.y)/s;if(!DR.m&&Math.hypot(dx,dy)<5)return;DR.m=true;dragged=true;DR.el.classList.add('drag');const c=S.cam[DR.key];c.x=DR.cx+dx;c.y=DR.cy+dy;clampCam(DR.key);applyCam(DR.el,DR.key);if(DR.onMove)DR.onMove();done('drag');});
+window.addEventListener('pointerup',()=>{if(DR){DR.el.classList.remove('drag');DR=null;setTimeout(()=>dragged=false,0);}});
+window.addEventListener('pointercancel',()=>{if(DR){DR.el.classList.remove('drag');DR=null;dragged=false;}});
+function attachMap(el,key,onMove){
+ el.addEventListener('pointerdown',e=>{if(e.button)return;DR={el,key,onMove,x:e.clientX,y:e.clientY,cx:S.cam[key].x,cy:S.cam[key].y,m:false};dragged=false;});
+ el.addEventListener('wheel',e=>{e.preventDefault();const r=el.getBoundingClientRect(),s=devScale();zoomAt(key,el,e.deltaY<0?1.15:1/1.15,(e.clientX-r.left)/s,(e.clientY-r.top)/s);if(onMove)onMove();},{passive:false});
+ applyCam(el,key);}
+const mapBox=(key,inner,extra='')=>`<div class="map" data-map="${key}" ${extra}><div class="mc">${MAPSVG}${inner}</div></div>`;
+const zoomUI=(key,top)=>`<div class="zoom" style="top:${top}px"><button data-a="zoom" data-k="${key}" data-f="1.3" aria-label="Zoom in">${ic('plus',20)}</button><button data-a="zoom" data-k="${key}" data-f="0.77" aria-label="Zoom out">${ic('minus',20)}</button></div>`;
+const mk=(x,y,html,cls='',attrs='')=>`<div class="mk ${cls}" style="left:${x}px;top:${y}px" ${attrs}>${html}</div>`;
+const tabbar=on=>`<nav class="tabbar">${[['Map','map','home'],['Plan','route','plan'],['Record','record','record'],['Feed','users','feed'],['Profile','user','profile']].map(([l,i,s])=>l==='Record'?`<button data-a="tab" data-s="record" aria-label="Record a ride"><span class="rec">${ic('record',24,'#fff')}</span></button>`:`<button class="${l===on?'on':''}" data-a="tab" data-s="${s}">${ic(i,24)}${l}</button>`).join('')}</nav>`;
+function rcard(r,on,reco){return`<button class="rcard ${on?'on':''}" data-a="selroute" data-l="${r.lvl}"><span class="hd"><span class="tt">${esc(r.name)}</span>${badge(r.lvl)}</span><span class="meta"><span>${ic('route',16)}${r.km} km</span><span>${ic('elev',16)}${r.elev} m</span><span>${ic('clock',16)}${fmtMin(r.min)}</span>${reco?'<span class="reco">Your pick</span>':''}</span><hr><span class="ft"><span>${ic('shield',16,'var(--p)')}Safety ${r.safety}/100 · ${r.bike}% bike paths</span><b>${r.stops.length} stops</b></span></button>`;}
+const fmtMin=m=>m>=60?(m%60?`${Math.floor(m/60)} h ${m%60} min`:`${Math.floor(m/60)} h`):`${m} min`;
+const routeSvg=(routes,sel,hit=true)=>`<svg class="ov" viewBox="0 0 1200 1800" width="1200" height="1800">${[...routes].sort((a,b)=>(a.lvl===sel)-(b.lvl===sel)).map(r=>{const on=!sel||r.lvl===sel;return`<g>${on?`<path d="${r.d}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:''}<path d="${r.d}" fill="none" stroke="${LVC[r.lvl]}" stroke-width="${on?7:4}" stroke-linecap="round" opacity="${on?1:.45}" vector-effect="non-scaling-stroke"/>${hit?`<path class="hit" data-a="selroute" data-l="${r.lvl}" d="${r.d}" fill="none" stroke="transparent" stroke-width="26" vector-effect="non-scaling-stroke"/>`:''}</g>`;}).join('')}</svg>`;
+
+// ================= screens =================
+const V={};
+V.home=()=>{const pins=MAPPOIS.filter(p=>p.t==='view'||p.t==='water'||S.layers[p.t]).map(p=>`<button class="mk ${S._pop&&S._pop.has(p.t)?'pop':''}" style="left:${p.x}px;top:${p.y}px" data-a="poi" data-id="${p.id}" aria-label="${esc(p.name)}">${pinHtml(p.t)}</button>`).join('');
+ const pp=S.popup&&MAPPOIS.find(p=>p.id===S.popup);
+ return`${mapBox('home',`${pins}${mk(HOME.x,HOME.y,'<span class="me"></span>')}`)}<div class="scrim" style="height:236px"></div>${sbar()}
+ <div class="abs row shadow" style="left:16px;top:54px;width:358px;height:52px;border-radius:16px;background:#fff;padding:0 8px 0 4px;gap:4px;z-index:20"><button data-a="search" class="row" style="flex:1;height:52px;gap:10px;padding-left:12px;color:var(--mu);font-size:15px">${ic('search',20)}Where do you want to ride?</button><button data-a="tab" data-s="profile" aria-label="Your profile">${av('me','s36')}</button></div>
+ <div class="seg abs shadow" style="left:16px;top:118px;width:358px;z-index:20"><button data-a="homemode" data-m="fun" class="${S.plan.mode==='fun'?'on':''}">${ic('loop',18)}Ride for fun</button><button data-a="homemode" data-m="place" class="${S.plan.mode==='place'?'on':''}">${ic('pin',18)}Go to a place</button></div>
+ <div class="abs scroll" style="left:0;top:174px;width:390px;padding:4px 16px;z-index:20;overflow-x:auto;overflow-y:hidden"><div class="chips" style="flex-wrap:nowrap">${[['toilet','Toilets',null],['food','Food','utensils'],['service','Bike service','wrench'],['cafe','Cafés','coffee']].map(([k,l,i])=>`<button class="chip sh ${S.layers[k]?'on':''}" data-a="layer" data-k="${k}">${i?ic(i,16):''}${l}</button>`).join('')}</div></div>
+ ${zoomUI('home',232)}<button class="fab abs" style="right:16px;top:330px;z-index:20" data-a="recenter" aria-label="Show my location">${ic('nav',20,'var(--info)')}</button>
+ ${pp?`<div class="sheet" style="bottom:84px;padding-bottom:16px"><div class="row" style="gap:12px">${pinHtml(pp.t).replace('class="pin','style="box-shadow:none" class="pin')}<div class="col" style="flex:1"><b style="font-size:16px">${esc(pp.name)}</b><span style="font-size:13px;color:var(--mu)">${INFO[pp.t]} · ${f1(Math.hypot(pp.x-HOME.x,pp.y-HOME.y)*K)} km away</span></div><button data-a="closepop" aria-label="Close">${ic('x',22,'var(--mu)')}</button></div><button class="btn pri" data-a="routehere">${ic('route',18)}Route here</button></div>`
+ :`<div class="sheet" style="bottom:84px;padding-bottom:16px"><div class="grab"><i></i></div><div class="row" style="justify-content:space-between"><b style="font-size:17px">Suggested for today</b><button data-a="seeall" style="font-size:14px;font-weight:600;color:var(--p)">See all</button></div><div class="row" style="gap:6px;font-size:13px;color:var(--mu);font-weight:500">${ic('wind',16,'var(--info)')}14°C, light wind – a good day for a Medium ride</div>${rcard(S._sugg,false).replace('data-a="selroute" data-l="Medium"','data-a="suggest"')}</div>`}
+ ${tabbar('Map')}`;};
+V.plan=()=>{const pl=S.plan,q=pl.query.toLowerCase();const sug=DESTS.filter(d=>!q||d.name.toLowerCase().includes(q));
+ return`${sbar()}<div class="hdr"><button data-a="back" aria-label="Back">${ic('back',24)}</button><h2>Plan a ride</h2></div>
+ <div class="abs scroll col" style="left:0;right:0;top:100px;bottom:94px;padding:4px 16px 16px;gap:18px">
+ <div class="seg"><button data-a="mode" data-m="fun" class="${pl.mode==='fun'?'on':''}">${ic('loop',18)}Ride for fun</button><button data-a="mode" data-m="place" class="${pl.mode==='place'?'on':''}">${ic('pin',18)}Go to a place</button></div>
+ <div class="card col" id="loc" style="position:relative">
+  <div class="row" style="gap:12px;padding:12px 16px;border-bottom:1px solid var(--bd)"><i style="width:12px;height:12px;border-radius:6px;background:var(--p)"></i><div class="col"><span style="font-size:12px;color:var(--mu)">From</span><b style="font-size:15px;font-weight:600">${HOME.name}</b></div></div>
+  ${pl.mode==='place'?`<div class="row" style="gap:12px;padding:8px 16px 8px"><i style="width:12px;height:12px;border-radius:6px;background:var(--ac);flex:none"></i><div class="col" style="flex:1"><label for="dest" style="font-size:12px;color:var(--mu)">To</label><input id="dest" data-i="dest" autocomplete="off" placeholder="Search a place, e.g. Zakrzówek" value="${esc(pl.dest?pl.dest.name:pl.query)}" style="border:0;outline:none;font-weight:600;font-size:16px;padding:2px 0;background:none"></div>${pl.dest||pl.query?`<button data-a="cleardest" aria-label="Clear">${ic('x',18,'var(--mu)')}</button>`:''}</div>
+  ${pl.showSug&&!pl.dest?`<div class="col" style="border-top:1px solid var(--bd)">${sug.length?sug.map(d=>`<button data-a="pickdest" data-n="${esc(d.name)}" class="row" style="gap:12px;padding:10px 16px;text-align:left">${ic('pin',18,'var(--ac)')}<span class="col"><b style="font-size:14px;font-weight:600">${esc(d.name)}</b><span style="font-size:12px;color:var(--mu)">${esc(d.sub)}</span></span></button>`).join(''):'<span style="padding:12px 16px;font-size:14px;color:var(--mu)">No places found. Try “lake” or “park”.</span>'}</div>`:''}`
+  :`<div class="col" style="gap:8px;padding:12px 16px"><div class="row" style="justify-content:space-between"><span style="font-size:12px;color:var(--mu)">Loop back home · ride length</span><b style="font-size:15px" id="kmv">${pl.km} km</b></div><input type="range" id="km" data-i="km" min="${{Easy:5,Medium:25,Hard:60}[pl.intensity]}" max="${{Easy:25,Medium:60,Hard:100}[pl.intensity]}" value="${pl.km}" style="accent-color:var(--p);width:100%;height:28px"></div>`}
+  <button data-a="addstop" class="row" style="gap:8px;padding:12px 16px;color:var(--p);font-weight:600;font-size:14px;border-top:1px solid var(--bd)">${ic('plus',18)}Add a stop on the way</button></div>
+ <div class="col" style="gap:10px"><span class="lbl">Intensity</span><div class="row" style="gap:8px;align-items:stretch">${[['Easy','5–25 km','Flat, bike paths, relaxed pace'],['Medium','25–60 km','Rolling hills, steady pace'],['Hard','60+ km','Big climbs, fast pace']].map(([n,d,ds])=>{const on=pl.intensity===n;return`<button data-a="int" data-v="${n}" class="col" style="flex:1;gap:4px;padding:${on?11:12}px;border-radius:14px;text-align:left;background:${on?'var(--ps)':'#fff'};border:${on?2:1}px solid ${on?'var(--p)':'var(--bd)'}"><span class="row ${n}" style="gap:6px"><i style="width:10px;height:10px;border-radius:5px;background:currentColor"></i><b style="font-size:15px">${n}</b></span><b style="font-size:13px;font-weight:600">${d}</b><span style="font-size:11px;color:var(--mu)">${ds}</span></button>`;}).join('')}</div></div>
+ <div class="col" style="gap:10px"><span class="lbl">Surface</span><div class="chips">${['Asphalt','Gravel','Mixed'].map(s=>`<button class="chip ${pl.surface===s?'on':''}" style="padding:0 14px" data-a="surf" data-v="${s}">${s}</button>`).join('')}</div></div>
+ <div class="col" id="poisec" style="gap:10px;border-radius:12px"><span class="lbl">Route me past…</span><div class="chips">${[['toilet','Toilets',null],['food','Restaurants','utensils'],['service','Bike service','wrench'],['cafe','Cafés','coffee'],['water','Water','droplet'],['view','Viewpoints','mountain']].map(([k,l,i])=>`<button class="chip ${pl.pois[k]?'on':''}" data-a="poitog" data-k="${k}">${i?ic(i,16):''}${l}</button>`).join('')}</div></div>
+ <button data-a="avoid" class="card row" style="gap:10px;padding:12px 16px;text-align:left">${ic('shield',20,'var(--p)')}<b style="flex:1;font-size:15px;font-weight:600">Avoid busy roads</b><span class="sw ${pl.avoid?'on':''}"><i></i></span></button>
+ </div>
+ <div class="abs" style="left:16px;right:16px;bottom:30px"><button class="btn pri" data-a="find">Find routes</button></div>`;};
+V.routes=()=>{const R=S.routes,sel=S.sel,top=S.sheetOpen?300:500;
+ const labels=R.map(r=>{const p=pat(r.d,r.loop?.5:.5);const on=r.lvl===sel;return mk(p.x,p.y,`<span class="rlabel ${on?'on':''} ${r.lvl}" style="${on?`background:${LVC[r.lvl]};border-color:${LVC[r.lvl]}`:''}" data-a="selroute" data-l="${r.lvl}"><i></i>${r.km} km · ${fmtMin(r.min)}</span>`,'',`data-lab="${r.lvl}"`);}).join('');
+ const end=R[0].dest?mk(R[0].dest.x,R[0].dest.y,pinHtml('dest')):'';
+ return`${mapBox('routes',`${routeSvg(R,sel)}${mk(HOME.x,HOME.y,'<span class="startdot"></span>')}${end}${labels}`)}<div class="scrim" style="height:118px"></div>${sbar()}
+ <div class="hdr"><button class="fab" data-a="back" aria-label="Back">${ic('back',20)}</button><div class="row shadow" style="flex:1;height:44px;border-radius:22px;background:#fff;padding:0 14px;gap:6px;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden"><span style="flex:none">My location</span>${ic('chev',16,'var(--mu)')}<span style="overflow:hidden;text-overflow:ellipsis">${esc(R[0].dest?R[0].dest.name:'Loop back home')}</span></div></div>
+ ${zoomUI('routes',110)}
+ <div class="sheet" style="top:${top}px;gap:10px;padding-bottom:24px"><button class="grab" data-a="sheet" aria-label="${S.sheetOpen?'Collapse':'Expand'} list"><i></i></button>
+  <div class="col" style="gap:2px"><b style="font-size:20px">3 routes found</b><span style="font-size:13px;color:var(--mu)">${S.plan.surface} · ${S.plan.avoid?'avoids busy roads':'shortest roads'} · tap a line, label or card</span></div>
+  <div class="col scroll" style="gap:10px;flex:1;min-height:0">${(S.sheetOpen?R:R.filter(r=>r.lvl===sel)).map(r=>rcard(r,r.lvl===sel,r.lvl===S.plan.intensity)).join('')}</div>
+  <button class="btn pri" data-a="preview" style="flex:none">Preview route</button></div>`;};
+const curRoute=()=>S.routes.find(r=>r.lvl===S.sel);
+V.details=()=>{const r=curRoute(),e=elevPath(r),saved=S.saved.some(x=>x.name===r.name&&x.km===r.km);
+ const stops=r.stops.map((s,i)=>mk(s.x,s.y,`<button data-a="stopfocus" data-i="${i}" aria-label="${esc(s.name)}">${pinHtml(s.t)}</button>`)).join('');
+ const endP=pat(r.d,1);
+ return`${mapBox('details',`${routeSvg([r],r.lvl,false)}${mk(HOME.x,HOME.y,'<span class="startdot"></span>')}${r.loop?'':mk(endP.x,endP.y,pinHtml('finish'))}${stops}`)}<div class="scrim" style="height:118px"></div>${sbar()}
+ <div class="hdr"><button class="fab" data-a="back" aria-label="Back">${ic('back',20)}</button><span style="flex:1"></span>${S.group.length?`<span class="row shadow" style="height:44px;border-radius:22px;background:#fff;padding:0 14px 0 8px;gap:8px;font-weight:600;font-size:13px;white-space:nowrap;flex:none"><span class="row">${av('me','s28')}${S.group.slice(0,2).map(g=>av(g,'s28').replace('class="av s28" style="','class="av s28" style="margin-left:-8px;')).join('')}${S.group.length>2?`<span class="av s28" style="margin-left:-8px;background:#64748B">+${S.group.length-2}</span>`:''}</span>Group · ${S.group.length+1}</span>`:''}<button class="fab" data-a="saveroute" aria-label="Save route">${ic('star',20,saved?'var(--ac)':'currentColor',saved?'var(--ac)':'none')}</button><button class="fab" data-a="shareroute" aria-label="Share route">${ic('share',20)}</button></div>
+ ${zoomUI('details',110)}
+ <div class="sheet scroll" style="top:414px;gap:14px"><div class="grab"><i></i></div>
+  <div class="row" style="justify-content:space-between;gap:8px"><b style="font-size:19px">${esc(r.name)}</b>${badge(r.lvl)}</div>
+  <div class="row" style="justify-content:space-between">${[['Distance',r.km+' km'],['Climb',r.elev+' m'],['Time',fmtMin(r.min)],['Safety',r.safety+'/100']].map(([l,v],i)=>`<div class="stat col"><span class="l">${l}</span><span class="v" style="${i==3?'color:var(--p)':''}">${v}</span></div>`).join('')}</div>
+  <svg width="358" height="56" viewBox="0 0 358 56" aria-label="Elevation profile"><path d="${e.area}" fill="${{Easy:'#DCFCE7',Medium:'#FEF3C7',Hard:'#FEE2E2'}[r.lvl]}"/><path d="${e.line}" fill="none" stroke="${LVC[r.lvl]}" stroke-width="2"/></svg>
+  <div class="col" style="gap:10px"><span class="lbl">Stops on this route</span>${r.stops.length?r.stops.map((s,i)=>`<button data-a="stopfocus" data-i="${i}" class="row" style="gap:12px;text-align:left">${pinHtml(s.t).replace('class="pin','style="box-shadow:none" class="pin')}<span class="col" style="flex:1"><b style="font-size:14px;font-weight:600">${esc(s.name)}</b><span style="font-size:12px;color:var(--mu)">${s.info}</span></span><b style="font-size:13px;color:var(--mu);font-weight:600;white-space:nowrap">${f1(s.f*r.km)} km</b></button>`).join(''):`<span style="font-size:13px;color:var(--mu)">No stops chosen. Add toilets, food or service in the planner.</span>`}</div>
+  <div class="row" style="gap:10px;position:sticky;bottom:-20px;background:#fff;padding:8px 0 20px;margin-bottom:-20px"><button class="btn out" data-a="invite">${ic('users',18)}${S.group.length?'Edit group':'Invite friends'}</button><button class="btn pri" data-a="start">Start ride</button></div></div>
+ ${S.invite.open?inviteModal():''}`;};
+function inviteModal(){const q=S.invite.q.toLowerCase();const fr=['beata','tomek','ania','kuba'].filter(id=>!q||U[id].name.toLowerCase().includes(q));const n=S.invite.sel.size;
+ return`<div class="dim" data-a="closeinv"></div><div class="modal" role="dialog" aria-label="Invite friends"><div class="grab"><i></i></div><div class="row" style="justify-content:space-between"><div class="col"><b style="font-size:19px">Invite friends to this ride</b><span style="font-size:13px;color:var(--mu)">${esc(curRoute().name)} · Saturday, 10:00</span></div><button data-a="closeinv" aria-label="Close">${ic('x',22,'var(--mu)')}</button></div>
+ <label class="field">${ic('search',18,'var(--mu)')}<input id="invq" data-i="invq" placeholder="Search friends" value="${esc(S.invite.q)}" autocomplete="off"></label>
+ <div class="col scroll" style="gap:8px">${fr.map(id=>{const on=S.invite.sel.has(id);return`<button data-a="friend" data-id="${id}" class="row" style="gap:12px;padding:10px 12px;border-radius:14px;text-align:left;border:${on?1.5:1}px solid ${on?'var(--p)':'var(--bd)'};background:${on?'var(--ps)':'#fff'}">${av(id,'s36')}<span class="col" style="flex:1"><b style="font-size:15px;font-weight:600">${U[id].name}</b><span style="font-size:12px;color:var(--mu)">${U[id].role}</span></span><span style="width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;border:2px solid ${on?'var(--p)':'var(--bd)'};background:${on?'var(--p)':'transparent'}">${on?ic('check',16,'#fff','none',3):''}</span></button>`;}).join('')||'<span style="font-size:14px;color:var(--mu);padding:8px">No friends match.</span>'}</div>
+ <button data-a="copylink" class="row" style="gap:8px;color:var(--p);font-weight:600;font-size:14px;padding:4px">${ic('link',18)}Copy invite link</button>
+ <button class="btn pri" data-a="sendinv" ${n?'':'disabled'}>${n?`Send invites (${n})`:'Select friends to invite'}</button></div>`;}
+V.ride=()=>{const R=S.ride;return`${mapBox('ride',`<svg class="ov" viewBox="0 0 1200 1800" width="1200" height="1800"><path id="rdone" d="" fill="none" stroke="#0B7A53" stroke-width="7" stroke-linecap="round" opacity=".55" vector-effect="non-scaling-stroke"/><path d="${R.d}" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path id="rpath" d="${R.d}" fill="none" stroke="${R.home?'#2563EB':LVC[R.lvl]}" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>${R.homePreview?`<path d="${R.homePreview}" fill="none" stroke="#2563EB" stroke-width="6" stroke-dasharray="2 12" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`:''}</svg>${R.stops.map((s,i)=>mk(s.x,s.y,pinHtml(s.t),'',`id="st${i}"`)).join('')}${R.home?mk(HOME.x,HOME.y,pinHtml('finish')):''}${S.group.map((g,i)=>`<div class="mk" id="fr${i}"><span class="friend" style="background:${U[g].color}">${U[g].ini}</span></div>`).join('')}<div class="mk" id="rider"><span class="rider"><span id="arrow" style="display:flex">${ic('nav',16,'#fff')}</span></span></div>`)}${sbar()}
+ <div class="abs row" style="left:16px;right:16px;top:54px;gap:14px;padding:14px 16px;border-radius:20px;background:#0B7A53;color:#fff;box-shadow:0 6px 20px rgba(15,23,42,.25);z-index:20"><span id="tdir">${ic('right',40,'#fff','none',2.5)}</span><div class="col" style="flex:1"><b style="font-size:26px;font-weight:800" id="tdist">–</b><span style="font-size:15px;font-weight:500" id="tstreet">–</span></div></div>
+ <div class="abs row" id="alert" style="left:16px;right:16px;top:152px;gap:10px;padding:10px 14px;border-radius:14px;background:var(--acs);border:1px solid var(--ac);font-size:13px;font-weight:500;z-index:20;display:none">${ic('bell',18,'var(--ac)')}<span style="flex:1">Busy crossing ahead – use the bike light at Most Dębnicki</span><button data-a="dismiss" aria-label="Dismiss alert">${ic('x',18,'var(--mu)')}</button></div>
+ <div class="abs col" style="right:16px;top:230px;gap:10px;z-index:20"><button class="fab" data-a="playpause" aria-label="Play or pause simulation" id="pp">${ic(R.playing?'pause':'play',18)}</button><button class="fab" data-a="speed" style="font-weight:700;font-size:13px" aria-label="Simulation speed" id="spd">${R.mult}×</button><button class="fab" data-a="follow" aria-label="Recenter on rider" id="fol" style="display:${R.follow?'none':'flex'}">${ic('nav',18,'var(--info)')}</button></div>
+ <div class="sheet" style="gap:14px;padding:16px 16px 28px">
+  ${R.homePreview?`<div class="col" style="gap:10px;padding:12px;border-radius:14px;background:var(--infos)"><b style="font-size:15px">${ic('home',18,'var(--info)')} Fastest way home: ${R.homeKm} km · ${fmtMin(R.homeMin)}</b><span style="font-size:13px;color:var(--mu)">Mostly bike paths, no busy crossings.</span><div class="row" style="gap:10px"><button class="btn out" style="height:44px" data-a="keepriding">Keep riding</button><button class="btn pri" style="height:44px;background:var(--info)" data-a="gohome">Go home</button></div></div>`:
+  `<div class="row" style="gap:12px;padding:10px 12px;border-radius:14px;background:var(--bg)" id="next"></div>`}
+  <div class="row" style="justify-content:space-between">${[['Speed','sp'],['Distance','dd'],['Moving time','mt']].map(([l,k])=>`<div class="stat col"><span class="l">${l}</span><span class="v" style="font-size:18px" id="${k}">–</span></div>`).join('')}</div>
+  <div style="height:6px;border-radius:3px;background:var(--bd)"><div id="prog" style="height:6px;border-radius:3px;background:var(--p);width:0"></div></div>
+  <div class="row" style="gap:10px"><button class="btn sec" data-a="shortcut" ${R.home?'disabled':''}>${ic('home',18)}${R.home?'Heading home':'Shortcut home'}</button><button class="btn acc" data-a="finish">Finish ride</button></div></div>
+ ${R.arrived?`<div class="dim"></div><div class="modal"><b style="font-size:22px">You made it! 🎉</b><span style="color:var(--mu);font-size:15px">${R.home?'Home sweet home.':'You reached the end of the route.'} Finish the ride to see your recap.</span><button class="btn pri" data-a="finish">Finish ride</button></div>`:''}`;};
+V.recap=()=>{const c=S.recap;return`${sbar()}<div class="abs scroll col" style="left:0;right:0;top:50px;bottom:0;padding:6px 16px 24px;gap:16px">
+ <div class="row" style="justify-content:space-between"><div class="col"><b style="font-size:24px;font-weight:800">Great ride, Marta!</b><span style="font-size:13px;color:var(--mu)">${esc(c.name)} · Saturday 10:05</span></div><button data-a="tab" data-s="home" aria-label="Close">${ic('x',24,'var(--mu)')}</button></div>
+ <div style="position:relative;height:150px;border-radius:16px;overflow:hidden">${mapBox('recap',`<svg class="ov" viewBox="0 0 1200 1800" width="1200" height="1800"><path d="${c.d}" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${c.d}" fill="none" stroke="#FF6B2C" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${mk(HOME.x,HOME.y,'<span class="startdot"></span>')}`)}</div>
+ <div class="card col" style="gap:12px;padding:14px 16px">${[[['Distance',c.km+' km'],['Moving time',c.time],['Avg speed',c.avg+' km/h']],[['Elevation',c.elev+' m'],['Calories',c.kcal+' kcal'],['Stops',c.stops]]].map(r=>`<div class="row" style="gap:8px">${r.map(([l,v])=>`<div class="stat col" style="flex:1"><span class="l">${l}</span><span class="v">${v}</span></div>`).join('')}</div>`).join('')}</div>
+ <div class="card col" style="gap:10px;padding:14px 16px"><b style="font-size:15px;font-weight:600">How was this route?</b><div class="row" style="gap:6px">${[1,2,3,4,5].map(i=>`<button data-a="star" data-v="${i}" aria-label="${i} stars">${ic('star',30,i<=c.stars?'#FF6B2C':'#CBD5E1',i<=c.stars?'#FF6B2C':'none')}</button>`).join('')}</div>
+  <div class="chips">${['Smooth surface','Safe crossings','Clean toilets','Great food stop','Too much traffic'].map(t=>`<button class="chip ${c.tags.has(t)?'on':''}" style="padding:0 14px" data-a="tag" data-v="${t}">${t}</button>`).join('')}</div></div>
+ <textarea id="cap" data-i="cap" rows="2" placeholder="Add a caption, e.g. “Perfect Saturday ride!”" style="padding:12px 14px;border-radius:14px;border:1px solid var(--bd);resize:none;outline:none">${esc(c.caption)}</textarea>
+ <div class="row" style="gap:10px"><button class="btn out" data-a="recapsave">${ic('star',18,c.saved?'var(--ac)':'currentColor',c.saved?'var(--ac)':'none')}${c.saved?'Saved':'Save route'}</button><button class="btn pri" data-a="sharefeed">Share to feed</button></div></div>`;};
+function postCard(p,full){const u=U[p.user];return`<div class="card col" style="gap:12px;padding:16px;border-radius:18px;${p.fresh?'box-shadow:0 0 0 2px var(--p)':''}">
+ <div class="row" style="gap:10px"><button data-a="openprof" data-u="${p.user}" aria-label="${u.name}">${av(p.user)}</button><button data-a="openprof" data-u="${p.user}" class="col" style="flex:1;text-align:left"><b style="font-size:15px;font-weight:600">${u.name}</b><span style="font-size:12px;color:var(--mu)">${p.ago} · ${p.lvl}</span></button><button data-a="sharepost" aria-label="Share post">${ic('share',20,'var(--mu)')}</button></div>
+ <button data-a="openpost" data-id="${p.id}" class="col" style="gap:8px;text-align:left"><b style="font-size:17px">${esc(p.title)}</b>${p.caption?`<span style="font-size:14px;color:#334155">${esc(p.caption)}</span>`:''}</button>
+ <div class="row" style="gap:24px">${[['Distance',p.km+' km'],['Elev. gain',p.elev+' m'],['Time',fmtMin(p.min)]].map(([l,v])=>`<div class="stat col"><span class="l">${l}</span><span class="v" style="font-size:16px;font-weight:600">${v}</span></div>`).join('')}</div>
+ <button data-a="openpost" data-id="${p.id}" style="position:relative;height:150px;border-radius:12px;overflow:hidden;display:block;width:100%" aria-label="Open post">${thumb(p.route,326,150)}</button>
+ <div class="row" style="gap:14px"><button class="likebtn ${p.liked?'on':''}" data-a="kudos" data-id="${p.id}" aria-pressed="${p.liked}">${ic('kudos',20,p.liked?'var(--ac)':'var(--mu)',p.liked?'var(--ac)':'none')}<b>${p.kudos}</b>kudos</button>
+ <button class="row" data-a="openpost" data-id="${p.id}" style="gap:6px;font-size:13px;color:var(--mu);font-weight:500">${ic('comment',20,'var(--mu)')}${p.comments.length} comments</button><span style="flex:1"></span><button data-a="savepostroute" data-id="${p.id}" aria-label="Save route">${ic('star',20,S.saved.some(x=>x.name===p.route.name&&x.km===p.route.km)?'var(--ac)':'var(--mu)',S.saved.some(x=>x.name===p.route.name&&x.km===p.route.km)?'var(--ac)':'none')}</button></div></div>`;}
+function thumb(r,W,H){const b=bbox(r.d),pad=24,k=clamp(Math.min(W/(b.x1-b.x0+pad*2),H/(b.y1-b.y0+pad*2)),.12,1.2),x=W/2-(b.x0+b.x1)/2*k,y=H/2-(b.y0+b.y1)/2*k;
+ return`<span style="position:absolute;inset:0;overflow:hidden;background:#EEF1E8"><span class="mc" style="transform:translate(${x}px,${y}px) scale(${k});--ik:${1/k}">${MAPSVG}<svg class="ov" viewBox="0 0 1200 1800" width="1200" height="1800"><path d="${r.d}" fill="none" stroke="#FF6B2C" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>${mk(HOME.x,HOME.y,'<span class="startdot" style="width:14px;height:14px"></span>')}</span></span>`;}
+function feedPosts(){let ps=S.feedTab==='Following'?S.posts.filter(p=>p.user==='me'||S.follows.has(p.user)):S.posts.filter(p=>p.tabs.includes(S.feedTab));const q=S.search.toLowerCase();if(q)ps=ps.filter(p=>(p.title+U[p.user].name).toLowerCase().includes(q));return ps;}
+V.feed=()=>{const ps=feedPosts();return`${sbar()}<div class="hdr" style="top:54px"><h2 style="font-size:28px;font-weight:800">Feed</h2><button data-a="fsearch" aria-label="Search feed">${ic('search',24)}</button><button data-a="notif" aria-label="Notifications" style="position:relative">${ic('bell',24)}<i style="position:absolute;right:0;top:0;width:9px;height:9px;border-radius:5px;background:var(--ac)"></i></button></div>
+ ${S.notif?`<div class="abs card shadow col" style="right:16px;top:96px;width:280px;z-index:45;padding:8px"><b style="padding:8px;font-size:14px">Notifications</b>${[['tomek','gave kudos to your ride'],['beata','commented: “Saving this route!”'],['kuba','started following you']].map(([u,t])=>`<button data-a="openprof" data-u="${u}" class="row" style="gap:10px;padding:8px;text-align:left;font-size:13px">${av(u,'s32')}<span><b>${U[u].name.split(' ')[0]}</b> ${t}</span></button>`).join('')}</div>`:''}
+ ${S.searchOpen?`<label class="field abs" style="left:16px;right:16px;top:98px;background:#fff;z-index:30">${ic('search',18,'var(--mu)')}<input id="fq" data-i="fq" placeholder="Search rides or people" value="${esc(S.search)}" autocomplete="off"></label>`:''}
+ <div class="abs row" style="left:16px;top:${S.searchOpen?150:104}px;gap:22px" role="tablist">${['Following','Clubs','Nearby'].map(t=>`<button role="tab" aria-selected="${t===S.feedTab}" data-a="ftab" data-v="${t}" class="col" style="gap:6px;align-items:center"><span style="font-size:15px;font-weight:${t===S.feedTab?700:500};color:${t===S.feedTab?'var(--ink)':'var(--mu)'}">${t}</span><i style="width:28px;height:3px;border-radius:2px;background:${t===S.feedTab?'var(--p)':'transparent'}"></i></button>`).join('')}</div>
+ <div class="abs scroll col" style="left:0;right:0;top:${S.searchOpen?192:146}px;bottom:84px;padding:0 16px 16px;gap:12px">${ps.map(p=>postCard(p)).join('')||'<span style="color:var(--mu);padding:20px 0">No rides here yet.</span>'}</div>
+ ${tabbar('Feed')}`;};
+V.post=()=>{const p=S.posts.find(x=>x.id===S.post);return`${sbar()}<div class="hdr"><button data-a="back" aria-label="Back">${ic('back',24)}</button><h2>Activity</h2><button data-a="sharepost" aria-label="Share">${ic('share',22)}</button></div>
+ <div class="abs scroll col" style="left:0;right:0;top:100px;bottom:80px;padding:0 16px 16px;gap:14px">${postCard(p,true)}
+  <button class="btn sec" data-a="ridethis" data-id="${p.id}">${ic('route',18)}Ride this route</button>
+  <span class="lbl">Comments (${p.comments.length})</span>
+  ${p.comments.map((c,i)=>`<div class="row" style="gap:10px;align-items:flex-start">${av(c.u,'s32')}<div class="col card" style="flex:1;gap:4px;padding:10px 12px"><div class="row" style="justify-content:space-between"><b style="font-size:13px">${U[c.u].name}</b><span style="font-size:12px;color:var(--mu)">${c.when||'2 h'}</span></div><span style="font-size:14px">${esc(c.t)}</span><button data-a="clike" data-i="${i}" class="row" style="gap:4px;font-size:12px;font-weight:600;color:${c.liked?'var(--hard)':'var(--mu)'}">${ic('heart',14,c.liked?'var(--hard)':'var(--mu)',c.liked?'var(--hard)':'none')}${c.likes}</button></div></div>`).join('')||'<span style="font-size:14px;color:var(--mu)">Be the first to comment.</span>'}
+ </div>
+ <form id="cform" class="abs row" style="left:0;right:0;bottom:0;gap:10px;padding:10px 16px 26px;background:#fff;border-top:1px solid var(--bd)">${av('me','s32')}<label class="field" style="flex:1"><input id="cin" data-i="cin" placeholder="Add a comment…" value="${esc(S.draft)}" autocomplete="off" aria-label="Comment"></label><button type="submit" aria-label="Send comment">${ic('send',22,'var(--p)')}</button></form>`;};
+V.profile=()=>{const id=S.profile,u=U[id],me=id==='me';const mine=S.posts.filter(p=>p.user===id);
+ return`${sbar()}<div class="hdr">${me?'':`<button data-a="back" aria-label="Back">${ic('back',24)}</button>`}<h2 style="font-size:${me?28:22}px;font-weight:800">${me?'Profile':esc(u.name)}</h2><button data-a="shareprof" aria-label="Share profile">${ic('share',22)}</button>${me?`<button data-a="notifp" aria-label="Notifications">${ic('bell',22)}</button>`:''}</div>
+ <div class="abs scroll col" style="left:0;right:0;top:100px;bottom:84px;padding:4px 16px 16px;gap:14px">
+ <div class="card col" style="gap:14px;padding:14px 16px"><div class="row" style="gap:14px">${av(id,'s64')}<div class="col" style="flex:1;gap:3px"><b style="font-size:20px">${esc(u.name)}</b><span style="font-size:13px;font-weight:500;color:var(--p)">${esc(u.role)}</span><span style="font-size:12px;color:var(--mu)">${esc(u.bio)}</span></div></div>
+  <div class="row" style="justify-content:space-between">${[[u.followers,'Followers'],[u.following,'Following'],[me?'1.2k':Math.round(u.rides*9),'Kudos received'],[u.rides,'Rides']].map(([v,l])=>`<div class="col" style="align-items:center"><b style="font-size:17px">${v}</b><span style="font-size:11px;color:var(--mu)">${l}</span></div>`).join('')}</div>
+  <div class="row" style="gap:10px">${me?`<button class="btn out" style="height:44px" data-a="editprof">${ic('edit',16)}Edit profile</button><button class="btn sec" style="height:44px" data-a="shareprof">Share profile</button>`:`<button class="btn ${S.follows.has(id)?'out':'pri'}" style="height:44px" data-a="follow" data-u="${id}">${S.follows.has(id)?'Following':'Follow'}</button><button class="btn sec" style="height:44px" data-a="invitefrom" data-u="${id}">Invite to a ride</button>`}</div></div>
+ ${me?`<div class="card col" style="gap:12px;padding:14px 16px"><div class="row" style="justify-content:space-between"><b style="font-size:15px;font-weight:600">December</b><span style="font-size:12px;font-weight:600;color:var(--p)" id="wk">Tap a week</span></div>
+  <div class="row" style="justify-content:space-between">${[['Distance',(412+(S.recap&&S.recap.shared?+S.recap.km:0)).toFixed(0)+' km'],['Rides',14+(S.recap&&S.recap.shared?1:0)],['Elevation','3 860 m'],['Kudos','214']].map(([l,v])=>`<div class="col"><span style="font-size:11px;color:var(--mu)">${l}</span><b style="font-size:16px">${v}</b></div>`).join('')}</div>
+  <div class="row" style="justify-content:space-between;align-items:flex-end;height:74px">${[['W1',.45,86],['W2',.7,132],['W3',.55,104],['W4',1,90+(S.recap&&S.recap.shared?+S.recap.km:0)]].map(([w,h,k],i)=>`<button data-a="week" data-v="${w}: ${Math.round(k)} km" class="col" style="align-items:center;gap:4px"><span style="display:block;width:56px;height:${Math.round(54*h)}px;border-radius:6px 6px 0 0;background:${i==3?'var(--p)':'var(--ps)'}"></span><span style="font-size:11px;color:var(--mu);font-weight:500">${w}</span></button>`).join('')}</div></div>
+ <div class="card col" style="gap:10px;padding:14px 16px"><b style="font-size:15px;font-weight:600">Badges</b><div class="row" style="justify-content:space-between">${BADGES.map((b,i)=>`<button data-a="badge" data-i="${i}" class="col" style="align-items:center;gap:6px"><span class="row" style="width:52px;height:52px;border-radius:26px;background:${b[3]};justify-content:center">${ic(b[0],24,b[2])}</span><span style="font-size:11px;font-weight:500">${b[1]}</span></button>`).join('')}</div></div>
+ <div class="row" style="justify-content:space-between"><span class="lbl">Favourite routes</span><span style="font-size:13px;color:var(--mu)">${S.saved.length} saved</span></div>
+ ${S.saved.length?S.saved.map((r,i)=>rcard(r,false).replace(`data-a="selroute" data-l="${r.lvl}"`,`data-a="openfav" data-i="${i}"`)).join(''):'<span style="font-size:14px;color:var(--mu)">Tap the star on a route to save it here.</span>'}`:''}
+ <span class="lbl">Recent rides</span>${mine.length?mine.map(p=>postCard(p)).join(''):'<span style="font-size:14px;color:var(--mu)">No shared rides yet.</span>'}
+ </div>${me?tabbar('Profile'):''}
+ ${S.editing?`<div class="dim" data-a="closeedit"></div><form class="modal" id="editform"><b style="font-size:19px">Edit profile</b><label class="col" style="gap:4px;font-size:12px;color:var(--mu)">Name<input id="ename" value="${esc(u.name)}" class="field" style="border:0;outline:none"></label><label class="col" style="gap:4px;font-size:12px;color:var(--mu)">Bio<textarea id="ebio" rows="2" style="padding:10px 12px;border-radius:12px;background:var(--bg);border:0;outline:none;resize:none">${esc(u.bio)}</textarea></label><button class="btn pri" type="submit">Save</button></form>`:''}
+ ${S.badge!=null?`<div class="dim" data-a="closebadge"></div><div class="modal" style="align-items:center;text-align:center"><span class="row" style="width:80px;height:80px;border-radius:40px;background:${BADGES[S.badge][3]};justify-content:center">${ic(BADGES[S.badge][0],40,BADGES[S.badge][2])}</span><b style="font-size:20px">${BADGES[S.badge][1]}</b><span style="color:var(--mu);font-size:14px">${BADGES[S.badge][4]}</span><button class="btn pri" data-a="closebadge">Nice!</button></div>`:''}`;};
+const BADGES=[['route','First 100 km','var(--p)','var(--ps)','Earned for riding your first 100 km with VeloVibe.'],['mountain','Gravel Queen','var(--med)','var(--meds)','Ten gravel rides in a season.'],['kudos','100 kudos','var(--ac)','var(--acs)','Your rides received 100 kudos from friends.'],['users','Club rider','var(--info)','var(--infos)','Joined a club ride with five or more riders.']];
+
+// ================= render =================
+let lastScreen=null;
+function render(){stopSim();const scr=S.screen;app.innerHTML=`<div class="scrv ${scr!==lastScreen?'enter':''}">${V[scr]()}</div>`;lastScreen=scr;S._pop=null;
+ app.querySelectorAll('[data-map]').forEach(el=>{const key=el.dataset.map;if(!S.cam[key])initCam(key);attachMap(el,key,key==='ride'?()=>{S.ride.follow=false;const f=document.getElementById('fol');if(f)f.style.display='flex';}:null);});
+ if(scr==='ride')startSim();}
+function initCam(key){if(key==='home'){S.cam.home={k:1,x:195-HOME.x,y:330-HOME.y};clampCam('home');}else if(key==='routes'){fit('routes',S.routes.map(r=>bbox(r.d)).reduce((a,b)=>({x0:Math.min(a.x0,b.x0),y0:Math.min(a.y0,b.y0),x1:Math.max(a.x1,b.x1),y1:Math.max(a.y1,b.y1)})));}else if(key==='details'){fit('details',bbox(curRoute().d),36);}else if(key==='ride'){S.cam.ride={k:1.3,x:0,y:0};}else if(key==='recap'){const b=bbox(S.recap.d);fit('recap',b,20,1.2);}}
+function go(scr){if(scr!==S.screen){S.prev=S.screen;}S.screen=scr;S.popup=null;S.notif=false;render();}
+
+// ================= ride simulation =================
+let raf=null,lastT=0;
+function startRide(){const r=curRoute();S.ride={d:r.d,km:r.km,lvl:r.lvl,name:r.name,stops:r.stops,turns:r.turns,crossF:r.crossF,f:0,base:0,sim:0,playing:true,mult:2,follow:true,alertOff:false,home:false,homePreview:null,arrived:false,visited:new Set()};S.cam.ride=null;go('ride');done('ride');}
+function startSim(){const R=S.ride;if(!R)return;lastT=performance.now();const pathEl=document.getElementById('rpath');const L=pathEl.getTotalLength();
+ const step=t=>{const dt=Math.min(.1,(t-lastT)/1000);lastT=t;if(R.playing&&!R.arrived&&!R.homePreview){const secs=R.km/SPEED[R.lvl]*3600,real=40+R.km*1.2;R.f=Math.min(1,R.f+dt*R.mult/real);R.sim+=dt*R.mult*secs/real;if(R.f>=1){R.arrived=true;render();return;}}
+  draw(pathEl,L);raf=requestAnimationFrame(step);};
+ draw(pathEl,L);raf=requestAnimationFrame(step);}
+function stopSim(){if(raf)cancelAnimationFrame(raf);raf=null;}
+function draw(pathEl,L){const R=S.ride,p=pathEl.getPointAtLength(R.f*L),p2=pathEl.getPointAtLength(Math.min(L,R.f*L+5));
+ const rd=document.getElementById('rider');if(!rd)return;rd.style.left=p.x+'px';rd.style.top=p.y+'px';document.getElementById('arrow').style.transform=`rotate(${Math.atan2(p2.y-p.y,p2.x-p.x)*180/Math.PI+45}deg)`;
+ const kk=S.cam.ride?S.cam.ride.k:1.3;S.group.forEach((g,i)=>{const dl=Math.max(0,R.f*L-(i+1)*32/kk),q=pathEl.getPointAtLength(dl),q2=pathEl.getPointAtLength(Math.max(0,dl-4));const tx=q.x-q2.x,ty=q.y-q2.y,tl=Math.hypot(tx,ty)||1,near=R.stops.some(st=>Math.hypot(st.x-q.x,st.y-q.y)<34/kk),off=(i%2?1:-1)*(near?30:7)/kk;const e=document.getElementById('fr'+i);if(e){const hide=dl<=0&&R.f*L<(i+1)*32/kk;e.style.display=hide?'none':'';e.style.left=(q.x-ty/tl*off)+'px';e.style.top=(q.y+tx/tl*off)+'px';}});
+ document.getElementById('rdone').setAttribute('d',R.f>0?pathSub(pathEl,L,R.f):'');
+ if(R.follow){const k=S.cam.ride?S.cam.ride.k:1.3;S.cam.ride={k,x:195-p.x*k,y:410-p.y*k};applyCam(document.querySelector('[data-map=ride]'),'ride');}
+ const done_km=R.base+R.f*R.km,spd=R.playing?SPEED[R.lvl]+Math.sin(R.sim/40)*1.4:0;
+ document.getElementById('sp').textContent=spd.toFixed(1)+' km/h';document.getElementById('dd').textContent=done_km.toFixed(1)+' / '+(R.base+R.km).toFixed(1)+' km';
+ const s=Math.round(R.sim);document.getElementById('mt').textContent=`${Math.floor(s/3600)?Math.floor(s/3600)+':':''}${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;document.getElementById('prog').style.width=(R.f*100)+'%';
+ const nt=R.turns.find(t=>t.f>R.f);if(nt){document.getElementById('tdist').textContent=Math.max(10,Math.round((nt.f-R.f)*R.km*100)*10)+' m';document.getElementById('tstreet').textContent=(nt.dir==='up'?'Continue on ':`Turn ${nt.dir} onto `)+nt.street;setDir(nt.dir);}else{document.getElementById('tdist').textContent=Math.max(10,Math.round((1-R.f)*R.km*100)*10)+' m';document.getElementById('tstreet').textContent=R.home?'Arrive home':'Arrive at destination';setDir('up');}
+ const al=document.getElementById('alert');if(al)al.style.display=(!R.alertOff&&!R.home&&R.f>R.crossF-.08&&R.f<R.crossF)?'flex':'none';
+ const nx=document.getElementById('next');if(nx){const ns=R.stops.find(s=>s.f>R.f);nx.innerHTML=ns?`${pinHtml(ns.t).replace('class="pin','style="box-shadow:none" class="pin')}<span class="col" style="flex:1"><span style="font-size:12px;color:var(--mu)">Next stop · ${((ns.f-R.f)*R.km).toFixed(1)} km</span><b style="font-size:15px;font-weight:600">${esc(ns.name)}</b></span><b style="font-size:14px;color:var(--p)">${Math.max(1,Math.round((ns.f-R.f)*R.km/SPEED[R.lvl]*60))} min</b>`:`${ic('flag',22,'var(--ac)')}<b style="font-size:15px;flex:1">No more stops – ${((1-R.f)*R.km).toFixed(1)} km to go</b>`;}
+ R.stops.forEach((s,i)=>{if(R.f>=s.f&&!R.visited.has(i)){R.visited.add(i);toast('Passing: '+s.name,'pin');}const se=document.getElementById('st'+i);if(se)se.classList.toggle('passed',R.f>s.f+.01);});}
+let curDir='';function setDir(d){if(d===curDir&&document.getElementById('tdir').dataset.d===d)return;curDir=d;const e=document.getElementById('tdir');e.dataset.d=d;e.innerHTML=ic(d==='up'?'up':d,40,'#fff','none',2.5);}
+function pathSub(el,L,f){let d='';const n=Math.max(2,Math.round(f*60));for(let i=0;i<=n;i++){const q=el.getPointAtLength(f*L*i/n);d+=(i?'L':'M')+q.x.toFixed(1)+' '+q.y.toFixed(1);}return d;}
+
+// ================= actions =================
+const A={
+ tab:el=>{const s=el.dataset.s;if(s==='record'){if(!S.routes){S.plan.mode='fun';S.routes=genRoutes();S.sel=S.plan.intensity;}startRide();return;}if(s==='profile')S.profile='me';if(s==='plan'){S.plan.showSug=false;}go(s);},
+ back:()=>{const m={plan:'home',routes:'plan',details:'routes',post:'feed',profile:'feed'};let t=m[S.screen]||'home';if(S.screen==='details'&&S._fromFav){t='profile';S._fromFav=false;}if(S.screen==='post'&&S._postFrom){t=S._postFrom;}go(t);},
+ search:()=>{S.plan.mode='place';S.plan.showSug=true;go('plan');setTimeout(()=>{const i=document.getElementById('dest');i&&i.focus();},50);},
+ homemode:el=>{S.plan.mode=el.dataset.m;S.plan.showSug=el.dataset.m==='place';go('plan');},
+ layer:el=>{const k=el.dataset.k;S.layers[k]=!S.layers[k];if(S.layers[k]){S._pop=new Set([k]);done('layer');}render();},
+ poi:el=>{if(dragged)return;S.popup=el.dataset.id;render();},
+ closepop:()=>{S.popup=null;render();},
+ routehere:()=>{const p=MAPPOIS.find(x=>x.id===S.popup);S.plan.mode='place';S.plan.dest={name:p.name,sub:INFO[p.t],x:p.x,y:p.y};S.popup=null;go('plan');},
+ recenter:()=>{S.cam.home=null;initCam('home');render();},
+ zoom:el=>{const key=el.dataset.k,m=app.querySelector(`[data-map=${key}]`);zoomAt(key,m,+el.dataset.f,195,key==='home'?330:220);if(key==='ride'){S.ride.follow=false;document.getElementById('fol').style.display='flex';}},
+ seeall:()=>{S.plan.mode='fun';go('plan');},
+ suggest:()=>{S.plan.mode='fun';S.plan.intensity='Medium';S.plan.km=38;S.routes=genRoutes();S.sel='Medium';S.cam.routes=null;S.cam.details=null;go('details');},
+ mode:el=>{S.plan.mode=el.dataset.m;S.plan.showSug=S.plan.mode==='place'&&!S.plan.dest;render();},
+ cleardest:()=>{S.plan.dest=null;S.plan.query='';S.plan.showSug=true;render();setTimeout(()=>document.getElementById('dest').focus(),0);},
+ pickdest:el=>{S.plan.dest=DESTS.find(d=>d.name===el.dataset.n);S.plan.query='';S.plan.showSug=false;render();},
+ addstop:()=>{const s=document.getElementById('poisec');s.scrollIntoView({behavior:'smooth',block:'center'});s.classList.remove('flash');void s.offsetWidth;s.classList.add('flash');toast('Pick the stops you need below','plus');},
+ int:el=>{S.plan.intensity=el.dataset.v;S.plan.km={Easy:15,Medium:40,Hard:70}[el.dataset.v];keepScroll(render);},
+ surf:el=>{S.plan.surface=el.dataset.v;keepScroll(render);},
+ poitog:el=>{const k=el.dataset.k;S.plan.pois[k]=!S.plan.pois[k];keepScroll(render);},
+ avoid:()=>{S.plan.avoid=!S.plan.avoid;keepScroll(render);},
+ find:()=>{if(S.plan.mode==='place'&&!S.plan.dest){const l=document.getElementById('loc');l.classList.remove('shake');void l.offsetWidth;l.classList.add('shake');S.plan.showSug=true;keepScroll(render);toast('Choose a destination first','pin');return;}
+  const ld=document.createElement('div');ld.className='loading';ld.innerHTML='<div class="spin"></div>Finding the best routes…';app.firstChild.appendChild(ld);
+  setTimeout(()=>{S.routes=genRoutes();S.sel=S.plan.intensity;S.sheetOpen=true;S.cam.routes=null;S.cam.details=null;S.group=[];S.invite.sel=new Set();if(S.plan.mode==='place')done('plan');go('routes');},900);},
+ selroute:el=>{if(dragged)return;if(S.screen!=='routes')return;const l=el.dataset.l;if(l!==S.sel){S.sel=l;S.cam.details=null;done('pick');render();}else if(el.classList.contains('rcard')){go('details');}},
+ sheet:()=>{S.sheetOpen=!S.sheetOpen;S.cam.routes=null;render();},
+ preview:()=>{S.cam.details=null;go('details');},
+ stopfocus:el=>{const s=curRoute().stops[+el.dataset.i];const c=S.cam.details;const k=Math.max(c.k,1.2);S.cam.details={k,x:195-s.x*k,y:260-s.y*k};clampCam('details');applyCam(app.querySelector('[data-map=details]'),'details');toast(s.name,'pin');},
+ saveroute:()=>{const r=curRoute();const i=S.saved.findIndex(x=>x.name===r.name&&x.km===r.km);if(i>=0){S.saved.splice(i,1);toast('Removed from favourites','star');}else{S.saved.push(r);toast('Saved to favourite routes','star');}render();},
+ shareroute:()=>copy('VeloVibe route: '+curRoute().name+' · '+curRoute().km+' km','Route link copied'),
+ invite:()=>{S.invite.open=true;S.invite.q='';S.invite.sel=new Set(S.group);render();},
+ closeinv:()=>{S.invite.open=false;render();},
+ friend:el=>{const id=el.dataset.id;S.invite.sel.has(id)?S.invite.sel.delete(id):S.invite.sel.add(id);keepScroll(render,'.modal .scroll');},
+ copylink:()=>copy('https://velovibe.example/ride/'+Math.round(curRoute().len),'Invite link copied'),
+ sendinv:()=>{S.group=[...S.invite.sel];S.invite.open=false;render();done('invite');toast(`Invites sent to ${S.group.map(g=>U[g].name.split(' ')[0]).join(' & ')}`,'users');},
+ start:()=>startRide(),
+ playpause:()=>{S.ride.playing=!S.ride.playing;document.getElementById('pp').innerHTML=ic(S.ride.playing?'pause':'play',18);},
+ speed:()=>{const m=[1,2,4,8];S.ride.mult=m[(m.indexOf(S.ride.mult)+1)%m.length];document.getElementById('spd').textContent=S.ride.mult+'×';},
+ follow:()=>{S.ride.follow=true;document.getElementById('fol').style.display='none';},
+ dismiss:()=>{S.ride.alertOff=true;},
+ shortcut:()=>{const R=S.ride,el=document.getElementById('rpath'),p=el.getPointAtLength(R.f*el.getTotalLength());const d=toPath({x:p.x,y:p.y},HOME,.12,.03);R.homePreview=d;R.homeKm=f1(plen(d)*K);R.homeMin=Math.round(R.homeKm/15*60);R.follow=false;const b=bbox(d);fit('ride',b,40,1.4);render();},
+ keepriding:()=>{S.ride.homePreview=null;S.ride.follow=true;render();},
+ gohome:()=>{const R=S.ride;const pe=document.getElementById('rpath');R.ridden=pathSub(pe,pe.getTotalLength(),Math.max(R.f,.01));R.base+=R.f*R.km;R.d=R.homePreview;R.km=R.homeKm;R.f=0;R.home=true;R.homePreview=null;R.stops=[];R.turns=R.turns.slice(0,3).map((t,i)=>({...t,f:(i+1)/4}));R.follow=true;R.playing=true;done('home');render();toast('Heading home on bike paths','home');},
+ finish:()=>{const R=S.ride,el=document.getElementById('rpath');let d=R.d;const km=f1(R.base+R.f*R.km);if(km<.1){toast('Ride a little first – press play','play');return;}
+  const L=el.getTotalLength();const ridden=R.home?(S._lastRoute||curRoute().d):d;const s=Math.round(R.sim);
+  const part=pathSub(el,L,Math.max(R.f,.02));S.recap={name:R.home?curRoute().name+' (home early)':R.name,d:R.home?R.ridden+' '+part:part,km,time:`${Math.floor(s/3600)?Math.floor(s/3600)+':':''}${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`,avg:f1(km/(Math.max(s,1)/3600)),elev:Math.round(km*CLIMB[R.lvl]/10)*10,kcal:Math.round(km*28),stops:R.visited.size,stars:0,tags:new Set(),caption:'',saved:false,lvl:R.lvl,shared:false};
+  S.ride=null;S.cam.recap=null;go('recap');},
+ star:el=>{S.recap.stars=+el.dataset.v;keepScroll(render);},
+ tag:el=>{const t=el.dataset.v;S.recap.tags.has(t)?S.recap.tags.delete(t):S.recap.tags.add(t);keepScroll(render);},
+ recapsave:()=>{const c=S.recap;c.saved=!c.saved;const r=curRoute();if(c.saved&&!S.saved.some(x=>x.name===r.name&&x.km===r.km))S.saved.push(r);toast(c.saved?'Saved to favourite routes':'Removed from favourites','star');keepScroll(render);},
+ sharefeed:()=>{const c=S.recap;if(c.shared){go('feed');return;}c.shared=true;const r=curRoute();S.posts.unshift({id:'m'+Date.now(),user:'me',title:c.name,lvl:c.lvl,route:{...r,d:c.d},km:c.km,elev:c.elev,min:Math.round(parseFloat(c.time)||r.min),kudos:0,liked:false,comments:[],tabs:['Following'],ago:'Just now',caption:c.caption+(c.stars?` ${'★'.repeat(c.stars)}`:'')+(c.tags.size?` · ${[...c.tags].join(', ')}`:''),fresh:true});
+  S.posts[0].min=Math.round(c.km/c.avg*60)||r.min;S.feedTab='Following';done('share');go('feed');toast('Shared to your feed');setTimeout(()=>{const p=S.posts[0];if(p.user==='me'){p.kudos=1;if(S.screen==='feed')keepScroll(render,'.abs.scroll');toast('Tomek gave you kudos!','kudos');}},2600);},
+ kudos:el=>{const p=S.posts.find(x=>x.id===el.dataset.id);if(p.user==='me'){toast('You can’t give kudos to your own ride','kudos');return;}p.liked=!p.liked;p.kudos+=p.liked?1:-1;if(p.liked)done('kudos');keepScroll(render,'.abs.scroll');const b=app.querySelector(`[data-a=kudos][data-id="${p.id}"]`);if(b&&p.liked)b.classList.add('bump');},
+ openpost:el=>{S.post=el.dataset.id;S._postFrom=S.screen==='profile'?'profile':'feed';S.draft='';go('post');},
+ sharepost:()=>copy('Check out this ride on VeloVibe','Post link copied'),
+ savepostroute:el=>{const p=S.posts.find(x=>x.id===el.dataset.id);const i=S.saved.findIndex(x=>x.name===p.route.name&&x.km===p.route.km);if(i>=0){S.saved.splice(i,1);toast('Removed from favourites','star');}else{S.saved.push(p.route);toast('Route saved','star');}keepScroll(render,'.abs.scroll');},
+ clike:el=>{const p=S.posts.find(x=>x.id===S.post),c=p.comments[+el.dataset.i];c.liked=!c.liked;c.likes+=c.liked?1:-1;keepScroll(render,'.abs.scroll');},
+ ridethis:el=>{const p=S.posts.find(x=>x.id===el.dataset.id);S.plan.mode=p.route.dest?'place':'fun';if(p.route.dest)S.plan.dest=p.route.dest;S.routes=[p.route];S.sel=p.route.lvl;const saved=S.routes;S.routes=genRoutes().map(r=>r.lvl===p.route.lvl?p.route:r);S.cam.details=null;go('details');},
+ ftab:el=>{S.feedTab=el.dataset.v;render();},
+ fsearch:()=>{S.searchOpen=!S.searchOpen;if(!S.searchOpen)S.search='';render();if(S.searchOpen)setTimeout(()=>document.getElementById('fq').focus(),0);},
+ notif:()=>{S.notif=!S.notif;render();},notifp:()=>toast('No new notifications','bell'),
+ openprof:el=>{S.profile=el.dataset.u;go('profile');},
+ follow:el=>{const id=el.dataset.u;if(S.follows.has(id)){S.follows.delete(id);U[id].followers--;toast('Unfollowed '+U[id].name.split(' ')[0],'user');}else{S.follows.add(id);U[id].followers++;toast('Following '+U[id].name.split(' ')[0],'users');}keepScroll(render,'.abs.scroll');},
+ invitefrom:el=>{if(!S.routes){S.plan.mode='fun';S.routes=genRoutes();S.sel='Medium';}S.cam.details=null;S.invite.sel=new Set([el.dataset.u]);S.invite.open=true;S.invite.q='';S.screen='details';lastScreen=null;render();},
+ editprof:()=>{S.editing=true;render();},closeedit:()=>{S.editing=false;render();},
+ shareprof:()=>copy('https://velovibe.example/u/'+S.profile,'Profile link copied'),
+ week:el=>{document.getElementById('wk').textContent=el.dataset.v;},
+ badge:el=>{S.badge=+el.dataset.i;keepScroll(render,'.abs.scroll');},closebadge:()=>{S.badge=null;keepScroll(render,'.abs.scroll');},
+ openfav:el=>{const r=S.saved[+el.dataset.i];S.routes=[r];const others=genRoutes();S.routes=others.map(x=>x.lvl===r.lvl?r:x);S.sel=r.lvl;S._fromFav=true;S.cam.details=null;go('details');}
+};
+function keepScroll(fn,sel='.abs.scroll'){const e=app.querySelector(sel),y=e?e.scrollTop:0;const ls=lastScreen;fn();const n=app.querySelector(sel);if(n)n.scrollTop=y;}
+function copy(text,msg){try{navigator.clipboard.writeText(text).then(()=>toast(msg,'link'),()=>toast(msg,'link'));}catch(e){toast(msg,'link');}}
+app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el||!app.contains(el))return;const f=A[el.dataset.a];if(f){e.preventDefault();f(el);}});
+app.addEventListener('input',e=>{const t=e.target,k=t.dataset.i;if(!k)return;
+ if(k==='dest'){S.plan.query=t.value;S.plan.dest=null;S.plan.showSug=true;const pos=t.selectionStart;keepScroll(render);const n=document.getElementById('dest');n.focus();n.setSelectionRange(pos,pos);}
+ else if(k==='km'){S.plan.km=+t.value;document.getElementById('kmv').textContent=t.value+' km';}
+ else if(k==='invq'){S.invite.q=t.value;const pos=t.selectionStart;render();const n=document.getElementById('invq');n.focus();n.setSelectionRange(pos,pos);}
+ else if(k==='cap'){S.recap.caption=t.value;}
+ else if(k==='cin'){S.draft=t.value;}
+ else if(k==='fq'){S.search=t.value;const pos=t.selectionStart;render();const n=document.getElementById('fq');n.focus();n.setSelectionRange(pos,pos);}});
+app.addEventListener('focusin',e=>{if(e.target.id==='dest'&&!S.plan.showSug&&!S.plan.dest){S.plan.showSug=true;keepScroll(render);const n=document.getElementById('dest');n.focus();}});
+app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='cform'){const t=S.draft.trim();if(!t){toast('Write a comment first','comment');return;}const p=S.posts.find(x=>x.id===S.post);p.comments.push({u:'me',t,likes:0,liked:false,when:'now'});S.draft='';done('comment');render();const sc=app.querySelector('.abs.scroll');sc.scrollTop=sc.scrollHeight;toast('Comment added','comment');}
+ if(e.target.id==='editform'){const n=document.getElementById('ename').value.trim(),b=document.getElementById('ebio').value.trim();if(n)U.me.name=n;U.me.bio=b;S.editing=false;render();toast('Profile updated');}});
+
+// side panel
+const JUMP={drag:()=>go('home'),layer:()=>go('home'),plan:()=>{S.plan.mode='place';S.plan.showSug=!S.plan.dest;go('plan');},pick:()=>{ensureRoutes();go('routes');},invite:()=>{ensureRoutes();S.cam.details=null;go('details');},ride:()=>{ensureRoutes();go('details');},home:()=>{ensureRoutes();startRide();},share:()=>{if(S.recap)go('recap');else{ensureRoutes();startRide();}},kudos:()=>go('feed'),comment:()=>{S.post='p1';S._postFrom='feed';go('post');}};
+function ensureRoutes(){if(!S.routes){S.plan.mode='place';S.plan.dest=DESTS[0];S.routes=genRoutes();S.sel='Medium';S.cam.routes=null;S.cam.details=null;}}
+document.getElementById('tasks').addEventListener('click',e=>{const b=e.target.closest('[data-task]');if(b)JUMP[b.dataset.task]();});
+document.getElementById('reset').addEventListener('click',()=>{const d=S.done;fresh();for(const k of Object.keys(U))if(U[k]._f!=null)U[k].followers=U[k]._f;S._sugg=sugg();lastScreen=null;render();drawTasks();toast('Demo reset');});
+document.getElementById('tour').addEventListener('click',()=>{S.cam.home=null;go('home');});
+for(const k of Object.keys(U))U[k]._f=U[k].followers;
+function sugg(){const sv=S.plan;S.plan={...sv,mode:'fun',intensity:'Medium',km:38};const r=genRoutes()[1];S.plan=sv;return r;}
+S._sugg=sugg();
+
+// fit the phone to the window
+function scale(){const dev=document.getElementById('device'),host=document.getElementById('stagec');const narrow=innerWidth<=860;const avW=narrow?innerWidth-32:Math.max(300,innerWidth-380-56-64),avH=narrow?innerHeight*0.92:innerHeight-48;const k=Math.min(1,avW/418,avH/872);dev.style.transform=`scale(${k})`;host.style.width=418*k+'px';host.style.height=872*k+'px';}
+const ro=new ResizeObserver(scale);ro.observe(document.body);scale();
+render();drawTasks();
+}
+</script>
+</body></html>
